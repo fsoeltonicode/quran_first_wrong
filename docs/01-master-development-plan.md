@@ -26,6 +26,7 @@ The initial capability focuses on memorization correctness and word sequence, no
 3. Explain where a detected deviation occurred so the learner can retry or review.
 4. Avoid penalizing a learner when audio or model evidence is insufficient.
 5. Preserve user privacy by performing AI inference on-device.
+6. Support focused Quran practice by locking user-selected distracting apps until a Quran task is completed, granting a finite usage allowance, and automatically re-locking when the allowance is consumed.
 
 ### Non-goals for the first release
 
@@ -60,6 +61,7 @@ The initial capability focuses on memorization correctness and word sequence, no
 - Feedback and retry.
 - Local practice history and progress.
 - Reward eligibility governed by deterministic rules and idempotent persistence.
+- Distraction App Blocking: selected apps remain restricted until task completion; a bounded usage quota is granted; targets are automatically re-locked when the quota is consumed.
 
 Feature details and acceptance criteria are in [02 — Product Requirements](02-product-requirements.md).
 
@@ -124,6 +126,7 @@ The logical flow is:
 8. Feedback UI explains the result and offers retry/review.
 9. Reward service grants reward only under approved deterministic rules.
 10. Local repository stores results and progress.
+11. A separate Focus Controller enforces selected-app lock state, consumes verified task-completion events, grants temporary usage quota, and re-applies restrictions when the quota is exhausted.
 
 This is a logical architecture, not a framework-specific implementation design. See [03](03-technical-architecture.md).
 
