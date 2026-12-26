@@ -225,21 +225,61 @@ Earlier planning mentioned Android 10 / ARM64 / 4 GB RAM as a possible minimum t
 | Storage unavailable | Do not issue reward until durable persistence succeeds |
 | Network unavailable | Local assessment continues after assets installed |
 
-## 12. Lock and Reliability Lock architecture boundary (not yet specified)
 
-A dedicated lock policy/state component may be required, but implementation is blocked until the Product Owner defines the product semantics in [02 — Product Requirements](02-product-requirements.md).
+## 12. Application integrity and app-level lock architecture
 
-The future design must specify:
-- lockable entity and stable key;
-- state machine and legal transitions;
-- trigger/evidence source and policy version;
-- unlock criteria and authority;
-- persistence, transaction boundaries, idempotency, and restart recovery;
-- offline policy and behavior when policy/model/reference versions change;
-- audit trail and user-visible reason;
-- interaction with CORRECT / INCORRECT / UNCERTAIN, progress, and rewards.
+This section concerns protection of the Quran First application itself. It does not concern recitation correctness or locking Quran learning content.
 
-**Reliability Lock must not be implemented as a simple threshold on raw model confidence.** Its meaning, inputs, calibration, thresholds, and action scope must first be approved and validated. A low-confidence AI result currently maps to UNCERTAIN under the proposed evaluation policy; it does not automatically imply that a content item or user account should be locked.
+### Proposed layered architecture
+
+1. **Build and signing trust**
+   - Android: Play App Signing and release signing discipline.
+   - iOS: Apple code signing, provisioning, and App Store distribution controls.
+   - Keep private signing keys outside the repository and build artifacts.
+2. **Static hardening**
+   - Remove debug symbols and unnecessary components from release builds.
+   - Use platform-supported shrinking/obfuscation where appropriate, without hiding undocumented behavior or interfering with App Review.
+   - Do not embed reusable private keys, master passwords, or license secrets in the client.
+   - Verify model/reference asset checksums to detect accidental or malicious corruption; checksum alone is not proof of authentic app execution.
+3. **Platform integrity**
+   - Android: evaluate Play Integrity API for app, account/license, and device integrity signals. Google's documented flow sends an encrypted token to the developer backend for verification.
+   - iOS: evaluate App Attest/DeviceCheck; server validates attestation/assertions. App Attest is not supported on every device, so fallback behavior must be designed.
+4. **Entitlement and activation**
+   - Integrate store purchase/entitlement APIs if paid digital access is part of the approved business model.
+   - Maintain a signed, versioned entitlement snapshot for local offline use, stored using platform-protected storage.
+   - Define device limits, renewal/revocation, restore purchase, account recovery, expiry, and grace period.
+5. **Access enforcement**
+   - Apply lock decisions in the application/service/domain layer for protected capabilities.
+   - Render a normal in-app lock/recovery screen. Do not treat an overlay as protection.
+   - Distinguish confirmed invalid/tampered state from unknown, unsupported, or temporary network failure.
+
+### Suggested state categories (illustrative; policy pending)
+
+- `ACTIVE`: official build and entitlement accepted.
+- `OFFLINE_GRACE`: last verified entitlement remains valid under approved offline grace policy.
+- `LIMITED`: integrity/entitlement cannot currently be confirmed; only approved local/free capabilities remain available.
+- `LOCKED`: confirmed policy violation or invalid/revoked entitlement; protected operations denied.
+- `RECOVERY_REQUIRED`: user needs official reinstall/update, restore purchase, sign-in, or support.
+
+These are conceptual categories, not approved final states. Transition rules, expiry, and whether a no-account/free build needs entitlement checks remain **PENDING**.
+
+### Offline and privacy boundary
+
+AI inference, model execution, and recitation audio remain local. Platform integrity checks may contact platform services and a minimal verification backend; only attestation tokens and required metadata should be sent. No audio or recitation transcript may be sent as part of an integrity or license check.
+
+A purely offline client cannot strongly prove its own binary authenticity or receive immediate remote revocation. The Product Owner must choose a periodic-verification model with cached signed entitlement/grace, or accept weaker local-only protection for never-online operation. See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.md).
+
+### Overlay decision
+
+Do **not** use Android `SYSTEM_ALERT_WINDOW` or cross-app overlays to lock Quran First. Android describes this as a high-impact permission that very few apps should use; it requires explicit user grant. Apple's general app model does not provide a generic third-party cross-app overlay mechanism. A normal in-app modal/screen is acceptable for communication, but the actual enforcement belongs in the access-control layer.
+
+### Platform and store references
+
+- [Google Play Integrity overview](https://developer.android.com/google/play/integrity/overview)
+- [Google Play Integrity Play Console guidance](https://support.google.com/googleplay/android-developer/answer/11395166)
+- [Apple App Attest](https://developer.apple.com/documentation/DeviceCheck/establishing-your-app-s-integrity)
+- [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+- [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818)
 
 ## 13. Security and privacy architecture
 
