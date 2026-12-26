@@ -14,6 +14,7 @@ The authoritative project plan is [01 — Master Development Plan](docs/01-maste
 6. [Development, Testing & Release Roadmap](docs/06-development-testing-release-roadmap.md) — work breakdown, dependencies, exit criteria, QA, and release readiness.
 7. [P0 Platform and Blocker Feasibility](docs/07-p0-platform-feasibility.md) — Android/iOS personal-device comparison, source-backed constraints, POC plan, and P0 exit gate.
 8. [P1 AI Engine and License Audit](docs/08-p1-ai-engine-license-audit.md) — refreshed source/package/license desk audit, current candidate dispositions, version discrepancies, privacy controls, and P1 exit gate.
+9. [Android P1 Engine POC Runbook](docs/09-android-p1-engine-poc-runbook.md) — physical Android device facts, isolated engine lanes, offline/privacy tests, performance measures, and run evidence template.
 
 ## How to use this repository
 
@@ -32,7 +33,7 @@ The authoritative project plan is [01 — Master Development Plan](docs/01-maste
 - Initial recitation tradition: Hafs 'an 'Asim.
 - AI audio inference: local/on-device only; no cloud inference and no audio upload.
 - Primary optimization priority: correctness of memorization and word sequence.
-- AI engine: no production engine selected. P1 desk audit identifies Tilawa v6 as the lead POC candidate, Tasmee Engine as an active challenger, and Quran Muaalem as a research/reference candidate. Exact runtime artifact versions, on-device behavior, and legal approval remain pending.
+- AI engine: no production engine selected. P1 desk audit identifies Tilawa v6 as the lead POC candidate, Tasmee Engine as an active challenger, and Quran Muaalem as a research/reference candidate. Exact runtime artifact versions, on-device behavior, and legal approval remain pending. An Android device is available for the P1 test run, but its exact model/API level is pending and this does not decide the first-release platform.
 - Application source code: **not created yet (CONFIRMED)**; Quran First starts as a greenfield application.
 - Initial audience: **adults practicing self-discipline on their own phones (CONFIRMED)**.
 - First-release platform: **PENDING comparison and Product Owner decision**. Android and iOS personal-device feasibility must be compared before selecting the implementation order. The app framework and backend requirements remain **PENDING**.
