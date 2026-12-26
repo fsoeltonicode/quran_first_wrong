@@ -225,7 +225,23 @@ Earlier planning mentioned Android 10 / ARM64 / 4 GB RAM as a possible minimum t
 | Storage unavailable | Do not issue reward until durable persistence succeeds |
 | Network unavailable | Local assessment continues after assets installed |
 
-## 12. Security and privacy architecture
+## 12. Lock and Reliability Lock architecture boundary (not yet specified)
+
+A dedicated lock policy/state component may be required, but implementation is blocked until the Product Owner defines the product semantics in [02 — Product Requirements](02-product-requirements.md).
+
+The future design must specify:
+- lockable entity and stable key;
+- state machine and legal transitions;
+- trigger/evidence source and policy version;
+- unlock criteria and authority;
+- persistence, transaction boundaries, idempotency, and restart recovery;
+- offline policy and behavior when policy/model/reference versions change;
+- audit trail and user-visible reason;
+- interaction with CORRECT / INCORRECT / UNCERTAIN, progress, and rewards.
+
+**Reliability Lock must not be implemented as a simple threshold on raw model confidence.** Its meaning, inputs, calibration, thresholds, and action scope must first be approved and validated. A low-confidence AI result currently maps to UNCERTAIN under the proposed evaluation policy; it does not automatically imply that a content item or user account should be locked.
+
+## 13. Security and privacy architecture
 
 See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.md). Key invariants:
 - no audio upload;
@@ -235,7 +251,7 @@ See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.m
 - no sensitive content in operational logs;
 - network tests must verify the behavior, not merely rely on code inspection.
 
-## 13. Open technical decisions
+## 14. Open technical decisions
 
 - Application framework, target platform(s), and codebase bootstrap: **PENDING**.
 - Local DB technology and schema migration tool: **PENDING**.
