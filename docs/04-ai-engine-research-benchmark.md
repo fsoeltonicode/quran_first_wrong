@@ -119,7 +119,9 @@ These are planning targets, not existing datasets. Sampling must be stratified; 
 - 10% sequence/verse-order deviation.
 - 10% interrupted/repeated recitation.
 
-This distribution is **PROPOSED** and should be revised based on natural error prevalence and product usage. Include male/female voices, children/adults where appropriate, beginner/advanced learners, different microphones, room acoustics, speaking rates, and noise conditions. Obtain consent and use Quran-competent annotators.
+In addition to the recitation-error mix above, create a separately reported **off-target challenge set** containing unrelated ordinary speech, songs/music, silence/non-speech, and Quran passages other than the assigned target. These examples test whether the system verifies the assigned content rather than treating any detected voice or plausible Quran speech as a match. The challenge set is not to be blended into the primary learner-error prevalence estimate.
+
+This distribution is **PROPOSED** and should be revised based on natural error prevalence and product usage. Include adult voices for the first-release audience, multiple voice characteristics, beginner/advanced learners, different microphones, room acoustics, speaking rates, and noise conditions. Obtain consent and use Quran-competent annotators.
 
 Real learner audio is essential. Synthetic/planted examples can supplement, but not replace, natural learner recordings.
 
@@ -152,6 +154,9 @@ Minimum reporting:
 | False-positive rate | Report at event, word, and session levels where possible |
 | Localization accuracy | Exact word match and tolerance windows; both reported |
 | Error-class recall | Per omission, substitution, insertion, repetition, sequence |
+| Target-passage identification | Correct identification of the assigned surah/ayah/passage before scoring recitation correctness |
+| Off-target false-acceptance rate | Share of unrelated speech/music, silence/non-speech, or wrong-passage examples incorrectly accepted as the assigned task |
+| Task-qualification precision | Share of emitted task-qualified decisions that satisfy adjudicated target-identity, coverage, and sequence ground truth |
 | Uncertain rate | Share of sessions/segments emitted as uncertain |
 | Coverage vs risk | Accuracy/precision/recall as thresholds vary |
 | Latency / RTF | Streaming latency and real-time factor |
@@ -181,10 +186,12 @@ All are **PROPOSED** and require precise operational definitions and approval. A
 6. Tune thresholds only on a calibration set.
 7. Evaluate once on the frozen test set.
 8. Compute class-specific metrics and confidence intervals.
-9. Review false positives with qualified Quran reviewers.
-10. Test real devices, long sessions, battery, memory, and thermal behavior.
-11. Publish failures, not only successes.
-12. Record reproducible scripts, versions, environment, and results.
+9. Review false positives and off-target false accepts with qualified Quran reviewers.
+10. Test explicit negative examples: unrelated speech, songs/music, silence/non-speech, a different Quran passage, and partial passage content.
+11. Verify the evaluator does not qualify a task solely because speech was detected or a generic speech recognizer produced fluent words.
+12. Test real devices, long sessions, battery, memory, and thermal behavior.
+13. Publish failures, not only successes.
+14. Record reproducible scripts, versions, environment, and results.
 
 Do not simply majority-vote engines. Their errors may be correlated. A combined system is permitted only after incremental benefit is demonstrated on a held-out set and the decision logic preserves UNCERTAIN.
 
@@ -193,7 +200,7 @@ Do not simply majority-vote engines. Their errors may be correlated. A combined 
 
 Quran First's app-blocking system is a separate focus-control subsystem. It locks selected distracting apps until a Quran task is completed, then grants a fixed 30-minute elapsed-time unlock window from successful platform unlock and re-locks when that deadline expires, whether or not the targets are used. It is not part of the Quran AI model and must not be inferred from AI confidence.
 
-AI evaluation continues to use the metrics in this document: precision, recall, false positives, localization, calibration, uncertain rate, and per-condition performance. An UNCERTAIN result must not automatically grant or revoke app access; the PRD must define which task-completion outcomes generate an unlock grant.
+AI evaluation must separately verify assigned-passage identity, target-word sequence, coverage, and evidence quality. Unrelated speech/music, silence, or a different passage must never be accepted as completion. The evaluator may return CORRECT, INCORRECT, CONTENT_MISMATCH, or UNCERTAIN and must provide score/evidence where supported. After seeing the result, the learner may choose Retry or Finish session. Whether an imperfect but matched INCORRECT attempt may qualify for unlock, and whether the learner must explicitly choose Finish, are **PENDING Product Owner policy decisions**. The benchmark must compare candidate policies using task-qualification precision/recall and off-target false-acceptance tests. CONTENT_MISMATCH and UNCERTAIN must never be treated as verified completion. Numeric scoring and thresholds remain subject to benchmark and Product Owner approval.
 
 App-blocking platform feasibility and enforcement reliability are specified in [02 — Product Requirements](02-product-requirements.md) §12 and [03 — Technical Architecture](03-technical-architecture.md) §12. Do not mix app-blocking reliability metrics with Quran speech-recognition metrics.
 

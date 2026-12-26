@@ -47,6 +47,9 @@ The initial capability focuses on memorization correctness and word sequence, no
 | GP-04 | Large models are acceptable if they materially improve accuracy and fit target devices | **CONFIRMED** | Model size is a trade-off, not a hard exclusion |
 | GP-05 | Product decisions must be traceable and evidence-based | **PROPOSED** | Maintain status labels, benchmarks, and ADRs |
 | GP-06 | Low-quality or ambiguous audio must not be force-classified as incorrect | **PROPOSED** | Use an UNCERTAIN outcome and retry path |
+| GP-07 | Initial audience is adults using Quran First for self-discipline on their own phones | **CONFIRMED** | No child/guardian or managed-device workflow in the first release |
+| GP-08 | Select the first platform only after comparing personal-device app-blocking and local AI feasibility | **PENDING** | Compare Android and iOS before fixing implementation order or framework |
+| GP-09 | Personal-device app blocking is best-effort, not an unbypassable hard lock | **CONFIRMED** | Do not require device-owner/MDM provisioning or promise immunity from permission revocation |
 
 ## 4. Scope and release framing
 
@@ -56,14 +59,20 @@ The initial capability focuses on memorization correctness and word sequence, no
 - On-device audio capture and quality checks.
 - On-device recognition/alignment using a Quran-oriented engine.
 - Reference matching at ayah and word level where the engine supports it.
-- Classification into correct, incorrect, or uncertain.
+- Classification into correct, incorrect, content-mismatch, or uncertain, followed by a separate task-qualification decision.
 - Error categories: omission, substitution, insertion, repetition, and sequence deviation.
 - Feedback and retry.
 - Local practice history and progress.
 - Reward eligibility governed by deterministic rules and idempotent persistence.
-- Distraction App Blocking: selected apps remain restricted until task completion; a bounded usage quota is granted; targets are automatically re-locked when the quota is consumed.
+- Distraction App Blocking: selected apps remain restricted until a Quran task qualifies; a fixed 30-minute elapsed-time window starts after successful platform unlock; targets are automatically re-restricted at expiry.
 
 Feature details and acceptance criteria are in [02 — Product Requirements](02-product-requirements.md).
+
+### Initial audience and platform decisions
+
+- **Audience — CONFIRMED:** adults practicing self-discipline on their own personal phones. Child/guardian, classroom, teacher, and managed-device workflows are not part of the initial release.
+- **Platform order — PENDING:** Android vs iOS first release has not been selected. Compare app-blocking reliability, local AI integration, distribution requirements, device coverage, and maintenance cost. Keep core task/evaluation contracts platform-neutral while the decision is open.
+- **Android enforcement level — CONFIRMED:** best-effort on an ordinary personal Android device. Do not require device-owner/profile-owner provisioning, MDM, or enterprise enrollment. Clearly disclose that revoking permissions, stopping the service, or using unsupported launch paths can bypass or degrade the restriction.
 
 ### Explicitly deferred / pending
 
@@ -87,6 +96,8 @@ Items above must not be represented as committed features until the Product Owne
 | Leading POC candidate | Tilawa v6 | **PROPOSED** |
 | Challenger | Golden Quran Tasmee Engine | **PROPOSED** |
 | Research/reference engine | Quran Muaalem | **PROPOSED** |
+| First implementation platform | Not selected; compare Android and iOS personal devices | **PENDING** |
+| Platform-neutral core | Keep task, Quran reference, evaluation, and unlock-window contracts independent of native APIs | **PROPOSED** |
 | App framework | Not selected; greenfield project | **PENDING selection** |
 | Native integration strategy | Depends on actual app stack and SDK support | **PENDING** |
 | Local database | Local persistence required; technology not selected | **PENDING** |
@@ -122,11 +133,11 @@ The logical flow is:
 4. Audio Quality checks clipping, silence, noise, and insufficient speech.
 5. Local AI Engine performs recognition/streaming inference and exposes recognized units, timestamps, and uncertainty if supported.
 6. Alignment and Evaluation compare the recognized sequence with the selected target.
-7. Decision policy emits CORRECT, INCORRECT, or UNCERTAIN with evidence and location.
+7. Decision policy emits CORRECT, INCORRECT, CONTENT_MISMATCH, or UNCERTAIN with evidence and location; task qualification is derived separately.
 8. Feedback UI explains the result and offers retry/review.
 9. Reward service grants reward only under approved deterministic rules.
 10. Local repository stores results and progress.
-11. A separate Focus Controller enforces selected-app lock state, consumes verified task-completion events, grants temporary usage quota, and re-applies restrictions when the quota is exhausted.
+11. A separate Focus Controller enforces selected-app lock state, consumes only a qualified task-completion event, grants one fixed 30-minute elapsed-time unlock window after the platform confirms unlock, and re-applies restrictions at expiry.
 
 This is a logical architecture, not a framework-specific implementation design. See [03](03-technical-architecture.md).
 
@@ -166,10 +177,12 @@ A vendor claim remains **TO VALIDATE** even if copied accurately from a model ca
 | ADR-002 | Initial recitation scope is Hafs 'an 'Asim | **CONFIRMED** | Constrain reference data and benchmark |
 | ADR-003 | Optimize first for memorization and word order | **CONFIRMED** | Primary product value |
 | ADR-004 | Tilawa v6 leads initial POC; Tasmee is challenger; Muaalem is research reference | **PROPOSED** | Must pass license, device, and benchmark gates |
-| ADR-005 | Use CORRECT / INCORRECT / UNCERTAIN decision states | **PROPOSED** | Reduce false accusations when evidence is inadequate |
-| ADR-006 | App framework, target platforms, and integration architecture | **PENDING** | Select deliberately for offline inference, audio streaming, device coverage, maintainability, and testing |
+| ADR-005 | Use CORRECT / INCORRECT / CONTENT_MISMATCH / UNCERTAIN result states and separate task qualification | **PROPOSED** | Verify assigned content and keep score, learner retry/finish choice, and unlock eligibility distinct |
+| ADR-006 | First release platform and implementation order | **PENDING** | Compare Android/iOS personal-device blocker feasibility, offline AI support, distribution constraints, and device coverage before selection |
 | ADR-007 | Production AI engine and model version | **PENDING** | Decide after reproducible benchmark and license audit |
-| ADR-008 | Distraction App Blocking and task-based unlock | **CONFIRMED product intent / implementation pending** | Lock selected apps until task completion; grant finite usage quota; automatically re-lock on exhaustion; validate per-platform reliability |
+| ADR-008 | Distraction App Blocking uses a fixed 30-minute elapsed-time window after successful platform unlock | **CONFIRMED product rule / implementation pending** | No active-use quota; deadline runs even when target apps are not opened |
+| ADR-009 | Initial audience is adults practicing self-discipline on personal phones | **CONFIRMED** | Child/guardian and classroom workflows are deferred |
+| ADR-010 | Android personal-device blocking is best-effort; managed-device provisioning is not required | **CONFIRMED** | Design for permission revocation and bypass disclosure; validate launcher and notification paths |
 
 ### ADR change procedure
 
@@ -185,13 +198,17 @@ This is an app-blocking/focus-control feature, not app-binary anti-tamper, paid-
 
 ### Intended product cycle
 
-1. User selects distracting apps and optionally related websites.
-2. Selected targets are LOCKED while the required Quran task is incomplete.
-3. Quran First records a valid task-completion event according to approved task rules.
-4. The system grants one temporary unlock allowance.
-5. The quota tracker counts usage.
-6. When remaining quota reaches zero, the platform restriction is reapplied.
-7. The next task cycle begins with the selected targets locked again.
+1. Adult user selects distracting apps on their personal Android device.
+2. Selected targets are restricted while the required Quran task is not qualified.
+3. If a selected target is opened from its launcher icon or notification, Quran First detects the launch/foreground transition as early as Android permits, displays a blocker surface, and routes to the task activity where supported.
+4. The user completes the assigned Quran task; only a qualified completion event can request unlock.
+5. After the platform confirms successful unlock, a fixed 30-minute elapsed-time window starts.
+6. The clock runs whether or not selected apps are used; at expiry the platform restriction is reapplied.
+7. The next task cycle begins with the selected targets restricted again.
+
+### Task result and learner choice
+
+The learner receives an AI score and feedback. The exact task-to-unlock rule remains **PENDING**: Product Owner must decide which evaluation outcomes qualify, whether an imperfect but sufficiently matched recitation can qualify, and whether an explicit Finish action is required. At minimum, unrelated speech/music, a different passage, and unverifiable content must never be treated as completion. Numeric score and coverage thresholds remain TO VALIDATE through benchmark evidence and Product Owner approval.
 
 ### Confirmed unlock-window semantics
 
@@ -208,50 +225,50 @@ The Product Owner has confirmed the 30-minute elapsed-time definition. Timer per
 
 ### Enforcement reliability
 
-The required quality is **App-Blocking Enforcement Reliability**: whether the OS restriction is applied before task completion, removed after valid task completion, and restored when quota is consumed. A visible overlay or lock icon is not proof that the target app is actually restricted.
+The required quality is **App-Blocking Enforcement Reliability**: whether the OS restriction is applied before task qualification, removed after a qualified task, and restored at the fixed 30-minute deadline. A visible overlay or lock icon is not proof that the target app is actually restricted.
 
 The app must persist the unlock start/deadline, verify platform permission/authorization health, recover the deadline after process death/reboot, and report ENFORCEMENT_DEGRADED when it cannot enforce a policy. Do not claim a hard lock on a platform/device configuration until it is demonstrated by tests.
 
 ### Platform capability and limitations
 
-| Platform mode | Technical direction | Expected strength / limitation |
-|---|---|---|
-| iOS personal device | FamilyControls authorization, FamilyActivityPicker, ManagedSettings shield, DeviceActivity usage thresholds | OS-managed shield and system usage monitoring. Individual authorization is user-approved and can be revoked. App Store distribution requires Apple's Family Controls entitlement approval for the app and relevant extensions. |
-| Android personal device | UsageStatsManager plus a narrowly scoped foreground-app detection/blocking approach; AccessibilityService may be evaluated subject to policy review and user consent | Best-effort consumer enforcement. Ordinary apps do not have a general API to suspend arbitrary third-party packages. Permissions may be revoked and services stopped/uninstalled. |
-| Android managed device | DevicePolicyManager package suspension for Device Owner/Profile Owner or authorized delegate | Stronger OS-level suspension, but requires managed-device provisioning and is not the normal consumer install-from-Play path. |
+| Platform | Release order | Technical direction | Expected strength / limitation |
+|---|---|---|---|
+| Android personal device | **Candidate; release order pending** | Usage Access plus a narrowly scoped foreground-app observer and blocker surface/route to Quran First task Activity | Best-effort consumer enforcement; launch redirection may be delayed or limited by OS/OEM behavior. Permissions can be revoked and services stopped. |
+| iOS personal device | **Candidate; release order pending** | FamilyControls, FamilyActivityPicker, ManagedSettings shields, and a separately validated expiry path | Native OS shields are available; authorization can be revoked and distribution requires Apple's entitlement approval. |
+| Android managed device | **Not required by current product direction** | DevicePolicyManager package suspension is an optional future enterprise direction only | Requires Device Owner/Profile Owner or an authorized delegate; do not make it a dependency of personal-device product. |
 
 Android UsageStatsManager observes usage; it does not itself suspend another package. Android DevicePolicyManager setPackagesSuspended is limited to device/profile owners or an authorized delegate. Google Play requires disclosure, affirmative consent and a declaration for non-accessibility apps using AccessibilityService; the API cannot be used to prevent users disabling/uninstalling the service except in approved parental-control or enterprise contexts. See [UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager), [DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager), [Google Play AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491), and [current Play policy](https://support.google.com/googleplay/android-developer/answer/18977446).
 
-On iOS, FamilyControls provides individual authorization, FamilyActivityPicker selects apps/sites, ManagedSettings applies system shields, and DeviceActivity events can notify an extension when selected app usage crosses a threshold. Distribution requires Apple's Family Controls entitlement approval for the app and relevant extensions. See [AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings ShieldSettings](https://developer.apple.com/documentation/managedsettings/shieldsettings), [DeviceActivity threshold](https://developer.apple.com/documentation/deviceactivity/deviceactivityevent/threshold), and [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
+For an iOS candidate, FamilyControls supports individual authorization, FamilyActivityPicker selects apps/sites, and ManagedSettings applies system shields. DeviceActivitySchedule is calendar-based; Apple's intervalDidEnd callback is documented as being invoked when the device is in use outside the scheduled interval, so exact fixed-window re-lock must be validated on-device. Distribution requires Apple's Family Controls entitlement for the app and relevant extensions. See [Family Controls](https://developer.apple.com/documentation/familycontrols), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings](https://developer.apple.com/documentation/managedsettings), [DeviceActivitySchedule](https://developer.apple.com/documentation/deviceactivity/deviceactivityschedule), [intervalDidEnd](https://developer.apple.com/documentation/deviceactivity/deviceactivitymonitor/intervaldidend%28for%3A%29), and [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
 
 ### Non-negotiable behavior and tests
 
-- The blocker must use platform-supported controls, not merely a dismissible overlay.
-- A verified task completion creates exactly one unlock grant; retries/callbacks cannot duplicate quota.
-- Quota persists across app process death and device restart.
-- At quota exhaustion, the restriction is reapplied even if the target remains foreground, where the platform supports it.
+- The blocker surface must be paired with target-app detection, task routing, and enforcement-health checks; an overlay by itself is not proof that the target remains restricted.
+- Only a qualified task creates one unlock grant; retries/callbacks cannot duplicate grants.
+- The fixed 30-minute expiry persists across app process death and device restart.
+- At expiry, the restriction is reapplied even if the target remains foreground, where the platform supports it.
 - The app must test launches from launcher, recents, notification, deep link, and browser/website alternatives in the declared scope.
 - Test permission revocation, app force-stop, reboot, screen off/on, OEM battery management, and OS updates.
 - Define a relock latency target per platform only after POC testing.
-- Report enforcement pass rate, missed blocks/unlocks, false blocks, quota-accounting error, and relock latency.
+- Report enforcement pass rate, missed blocks/unlocks, false blocks, unlock-window accounting errors, and relock latency.
 - Do not claim 100% unbypassable enforcement on ordinary Android personal devices until proven and policy-approved.
 
 ## 12. Open questions / required inputs
 
-1. Which platforms are in the first release: Android, iOS, or both? What minimum OS versions and device tiers are supported?
-2. What is the exact target scope: individual apps such as Instagram, app categories, websites such as instagram.com, or all of these?
-3. Confirmed: the unlock period is 30 elapsed minutes from successful platform unlock; decide how deadline integrity is preserved across device reboot and manual clock changes.
-4. Confirm whether one selected target set shares one common expiry deadline (recommended) and whether separate target groups may have independent windows.
-5. What event counts as a completed Quran task and is a fully CORRECT result required, or are other completion policies permitted?
-6. Can unused quota carry over? Is there a daily cap, a maximum number of unlock cycles, or an emergency/manual override?
-7. What should happen when the user revokes Usage Access/Accessibility permission on Android or FamilyControls authorization on iOS?
-8. Which app-blocking enforcement level is acceptable on Android personal devices: best-effort consumer blocking, or is managed-device provisioning acceptable?
-9. Confirm the application framework and runtime based on offline AI, native app-blocking APIs, audio streaming, local storage, testing, and team capability.
-10. Confirm whether accounts, backend services, or synchronization are required; Quran audio and AI inference remain local.
-11. Confirm learner roles and any teacher/parent workflows.
-12. Approve or revise provisional AI accuracy targets after the first benchmark.
-13. Decide whether initial scope includes only memorization accuracy or a separately validated tajweed module.
-14. Confirm exact reward rules, limits, and anti-duplication behavior.
+1. Select the first-release platform (Android or iOS, potentially staged) after comparing blocker feasibility and offline AI integration.
+2. Confirm minimum supported OS versions, device tiers, and target-device matrix for the selected platform.
+3. Confirm whether the first release blocks only selected apps or also websites/browser domains; website scope remains pending.
+4. Prove 30-minute deadline recovery across process death/reboot and define safe behavior for manual clock changes without claiming tamper-proof timing.
+5. Decide whether separate selected-app groups may have independent unlock windows and how partial platform unlock success is reconciled.
+6. Approve the task-to-unlock policy: which evaluation outcomes may qualify, whether imperfect-but-matched recitations can qualify, and whether an explicit Finish action is required. Always reject unrelated/mismatched or unverifiable content.
+7. Validate the score scale, target-passage identification threshold, minimum completion/coverage threshold, and sequence requirements.
+8. Decide emergency override, daily limits, and whether any unused time can carry forward.
+9. Define user-facing behavior when a required platform permission/authorization is revoked or the blocker service stops.
+10. Confirm the app framework/runtime based on offline AI, native APIs of the selected platform, audio streaming, local storage, testing, and team capability.
+11. Confirm account/backend need without violating local inference/audio constraints.
+12. Approve exact reward rules, limits, and anti-duplication behavior.
+13. Approve provisional AI accuracy targets after the first benchmark.
+14. Decide whether tajweed belongs in a separately validated later module.
 
 ## 13. Cross-document navigation
 
@@ -260,6 +277,7 @@ On iOS, FamilyControls provides individual authorization, FamilyActivityPicker s
 - Engine evidence and testing: [04 — AI Research & Benchmark](04-ai-engine-research-benchmark.md)
 - Quran text, data, and privacy: [05 — Reference, Data & Security](05-quran-reference-data-security.md)
 - Sequencing and exit gates: [06 — Development Roadmap](06-development-testing-release-roadmap.md)
+- P0 platform feasibility and decision gate: [07 — P0 Platform and Blocker Feasibility](07-p0-platform-feasibility.md)
 
 ## 14. Baseline caveat
 
