@@ -53,9 +53,11 @@ The actual target age groups, accessibility needs, and account requirements must
 | F-016 | Additional riwayat | **PENDING / deferred** | Later |
 | F-017 | Cloud account sync | **PENDING** | Not in offline AI scope |
 | F-018 | Teacher/guardian dashboards | **PENDING** | Later discovery |
-| F-019 | Application integrity and anti-tampering protection | **PROPOSED — detailed threat model pending** | MVP security foundation |
-| F-020 | License / activation / entitlement management | **PENDING business model** | Before protected or paid access is released |
-| F-021 | Application lock / unlock and recovery policy | **PENDING enforcement policy** | Before production distribution |
+| F-019 | Select distracting apps/websites to restrict | **PROPOSED** | MVP |
+| F-020 | Keep selected apps locked until a Quran task is completed | **CONFIRMED product intent / platform implementation pending** | MVP |
+| F-021 | Grant temporary unlock quota after verified task completion | **CONFIRMED product intent / quota semantics pending** | MVP |
+| F-022 | Track permitted usage and automatically re-lock when quota is exhausted | **CONFIRMED product intent / platform implementation pending** | MVP |
+| F-023 | Show enforcement/permission status and recovery guidance | **PROPOSED** | MVP |
 
 ## 5. Primary learner workflow
 
@@ -179,59 +181,111 @@ Exact point values, streak rules, retry limits, achievements, and anti-abuse pol
 | NFR-05 | App reports useful latency, memory, battery, and thermal performance | **PROPOSED** |
 | NFR-06 | Local user data can be exported/deleted under a defined policy | **PENDING** |
 | NFR-07 | Accessibility and target-device requirements | **PENDING** |
-| NFR-08 | Application integrity and anti-tamper defense-in-depth | **PROPOSED** |
-| NFR-09 | Store-compliant purchase, entitlement, and unlock flow | **PENDING business model** |
-| NFR-10 | Local AI/audio privacy preserved when app integrity is verified online | **CONFIRMED constraint / implementation pending** |
+| NFR-08 | Platform-specific app-blocking enforcement reliability must be measured and disclosed | **PROPOSED** |
+| NFR-09 | Unlock quota survives process death/reboot and cannot be extended by changing wall clock | **PROPOSED** |
+| NFR-10 | App-usage monitoring uses minimum scope, explicit consent, and clear disclosure | **PROPOSED** |
+| NFR-11 | Quran audio and AI inference stay local regardless of app-blocking implementation | **CONFIRMED** |
 
 
-## 12. Application protection, integrity, license, and lock/unlock
 
-The Product Owner clarified that application lock refers to protecting the Quran First app itself—not locking Quran lessons or using AI confidence to block recitation.
+## 12. Distraction App Blocking, Task-Based Unlock, and Usage Quota
 
-### Scope to specify
+This is the intended application lock system: selected distracting apps (for example Instagram) are restricted until the learner completes a Quran task. A verified task completion grants a finite usage allowance (example: 30 minutes). When the allowance is consumed, the system must reapply the restriction, including when the target app is still foreground.
 
-| Area | Requirement / question | Status |
+### Core user journey
+
+1. User selects distracting apps and, where supported, related websites.
+2. User enables the platform permissions/authorization needed for app blocking.
+3. While the required Quran task is incomplete, selected apps remain LOCKED.
+4. The learner completes the task according to approved task rules.
+5. Quran First emits one verified TaskCompleted event.
+6. The Focus Controller grants a temporary unlock quota.
+7. Selected apps become usable while quota remains.
+8. Quota is consumed according to the approved usage-counting mode.
+9. When quota reaches zero, the platform restriction is reapplied automatically.
+10. The next task cycle returns to LOCKED.
+
+### Functional requirements
+
+| ID | Requirement | Acceptance evidence |
 |---|---|---|
-| App authenticity | Detect whether the app is a genuine build from the intended distribution channel | **PROPOSED** |
-| Tamper / repackaging | Detect or raise the cost of modified/repackaged app binaries | **PROPOSED** |
-| Device signals | Decide how rooted/jailbroken, emulator, compromised OS, or unsupported device signals are treated | **PENDING** |
-| License / entitlement | Decide whether there are paid features, subscriptions, device activations, organizational licenses, or no licensing lock at all | **PENDING** |
-| Lock target | Which app capabilities are restricted when integrity or entitlement checks fail? Preserve user data and public/free functionality where possible | **PENDING** |
-| Unlock path | Official store reinstall/update, restore purchase, sign-in/license refresh, or support/recovery process | **PENDING** |
-| Offline grace | Decide how long a verified entitlement may be used offline and what happens after expiry | **PENDING** |
-| Failure policy | Distinguish confirmed tampering/revocation from temporary network failure, unsupported attestation, and service outage | **PENDING** |
-| Audit / privacy | Define what integrity metadata is sent, retained, and disclosed; never send audio or recitation transcripts | **CONFIRMED constraint / details pending** |
-| Store compliance | Use platform APIs and payment mechanisms appropriate to each store and business model | **REQUIRED; implementation pending** |
+| AB-01 | User can select target applications/websites | Selection survives restart and uses platform-supported identifiers/tokens |
+| AB-02 | Selected targets are blocked before task completion | Launch attempts from supported entry points are restricted |
+| AB-03 | Task completion grants temporary access | Only a valid completed-task event generates an unlock grant |
+| AB-04 | Unlock allowance is finite and visible | Remaining allowance is persisted and shown to the learner |
+| AB-05 | Target app use consumes allowance | Usage is counted for selected targets, not time spent in Quran First |
+| AB-06 | Quota exhaustion re-locks targets | Restriction returns automatically while target app remains foreground where platform supports it |
+| AB-07 | Blocker survives app lifecycle changes | State recovers after process death, reboot, and screen off/on |
+| AB-08 | Permission/authorization loss is visible | App reports ENFORCEMENT_DEGRADED and never falsely claims target is locked |
+| AB-09 | Repeated task callbacks do not duplicate quota | Idempotent unlock grant per task/session/policy |
+| AB-10 | Lock/unlock state is auditable | Local history records target set, task, grant, usage, and relock reason |
 
-### Recommended design constraints
+### Quota semantics — decision required
 
-- Do not use cross-app overlays, Android `SYSTEM_ALERT_WINDOW`, Accessibility Service, Device Admin, or other invasive privileges to enforce app protection.
-- Use a normal in-app lock/recovery screen for user feedback; enforce restrictions in the domain/access-control layer.
-- Do not rely on UI hiding, client-only checks, or a hard-coded secret as the protection boundary.
-- Use platform app integrity mechanisms where applicable: Google Play Integrity on Android and App Attest/DeviceCheck on iOS, with backend verification as required by each platform.
-- Keep AI inference, model execution, and recitation audio local. Attestation/entitlement requests may transmit only the minimum app/device/purchase metadata needed for verification.
-- A temporary network failure or unsupported attestation must not be interpreted automatically as confirmed piracy.
-- Do not block access to a user's locally stored learning data merely because an integrity service is temporarily unavailable.
-- If digital functionality/content is sold inside store-distributed apps, use the relevant store billing system unless a documented policy exception applies.
+“30 minutes” has two possible meanings:
 
-### Store-specific policy guardrails
+- **Foreground active-use quota (recommended):** count only while a selected app is frontmost/actively used; pause when the user leaves the target app or locks the screen; re-lock after 30 cumulative minutes of actual use.
+- **Elapsed-time window:** start a 30-minute wall-clock window at task completion; re-lock at expiry even if the selected app was never opened.
 
-- Apple: use public APIs for their intended purpose; do not download/execute code that changes app functionality; do not hide undocumented features; use In-App Purchase for digital features/content unlock where required. See [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), particularly 2.5 and 3.1.
-- Google Play: Play Integrity provides app/account/device signals and expects backend validation of tokens. Google Play Billing is required for digital app functionality/content unless policy exceptions apply. See [Play Integrity](https://developer.android.com/google/play/integrity/overview) and [Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818).
+Proposed default: foreground active-use quota. Product Owner confirmation is still required.
 
-### Acceptance criteria to define before implementation
+Also pending:
+- one shared 30-minute pool across all selected apps or 30 minutes per app;
+- whether unused quota carries over;
+- whether browser versions and related websites are included;
+- whether an emergency override is available;
+- whether quota is per task, per day, or per unlock event.
 
-- Valid signed official app build is accepted.
-- Tampered or unrecognized build is handled according to a documented risk policy.
-- Valid purchase/entitlement can be restored using the platform-approved flow.
-- Temporary network/service outage follows a bounded, user-friendly offline grace policy.
-- No app-integrity failure causes deletion or corruption of Quran/reference/progress data.
-- Lock state survives restart and cannot be bypassed merely by dismissing a UI overlay.
-- Protected actions are guarded at service/domain boundaries.
-- No recitation audio, transcript, or AI inference payload is sent during integrity verification.
-- Store billing and privacy declarations match actual product behavior.
+### Initial state model
 
-**Important:** store approval is never guaranteed by adding a security SDK. The complete app, permissions, disclosures, SDKs, and payment flow are reviewed.
+LOCKED -> TASK_IN_PROGRESS -> UNLOCK_GRANTED -> TEMPORARY_ACCESS_ACTIVE -> QUOTA_EXHAUSTED -> LOCKED.
+
+Any state may enter ENFORCEMENT_DEGRADED if required permission/authorization is revoked or platform enforcement fails. It may return to an active state only after platform authorization is restored and the persisted policy is reconciled.
+
+The app must not display LOCKED as a confirmed state when the OS is no longer enforcing the restriction.
+
+### Platform capabilities and constraints
+
+**iOS**
+- Use FamilyControls authorization, including individual authorization for self-directed focus.
+- Use FamilyActivityPicker to select apps, categories, and websites.
+- Use ManagedSettings to apply OS-managed shields.
+- Use DeviceActivity events to count actual foreground usage and notify a monitor extension when the configured threshold is crossed; the extension can reapply the shield.
+- Obtain Apple's Family Controls distribution entitlement for the app and relevant Screen Time extensions before App Store release.
+- Individual authorization is user-controlled and can be revoked; it is a native system restriction, not an unbreakable lock.
+
+Official references: [AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings ShieldSettings](https://developer.apple.com/documentation/managedsettings/shieldsettings), [DeviceActivity threshold](https://developer.apple.com/documentation/deviceactivity/deviceactivityevent/threshold), [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
+
+**Android — personal consumer device**
+- UsageStatsManager provides usage events/statistics but does not itself suspend another app.
+- A foreground detection/blocking implementation may require additional user-granted access and a narrowly scoped AccessibilityService or another platform-supported mechanism.
+- AccessibilityService use must pass current Play policy review, declaration, prominent in-app disclosure, and affirmative user consent. Do not label Quran First an accessibility tool unless its primary purpose genuinely supports people with disabilities.
+- Ordinary Play-distributed apps do not have a general permission to suspend arbitrary third-party packages.
+- Treat foreground detection and blocker-surface approaches as best-effort until the POC validates real behavior, OEM differences, and bypass routes. Users can revoke permissions or stop/uninstall the service; do not promise an unbypassable hard lock.
+
+Official references: [UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager), [Google Play AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491), [current Google Play policy](https://support.google.com/googleplay/android-developer/answer/18977446).
+
+**Android — managed-device option**
+- DevicePolicyManager setPackagesSuspended can suspend packages at OS level for Device Owner/Profile Owner or an authorized delegate.
+- This requires managed-device provisioning and is not the default consumer install-from-Play path.
+- Reference: [DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager).
+
+### Enforcement reliability tests
+
+The feature is not accepted because a lock icon or overlay appears. Test on every supported OS/device class:
+- target app launch while LOCKED is blocked;
+- task completion unlocks only the selected target set;
+- opening/using target apps consumes quota;
+- switching to another app pauses or continues counting exactly as the selected mode specifies;
+- at quota exhaustion, re-lock happens while target app remains foreground (measure actual delay);
+- launch via notification, recents, deep link, browser, and alternate entry point;
+- process killed, Quran First force-stopped, device rebooted, screen locked/unlocked;
+- system clock/time zone changed;
+- blocker permission/authorization revoked;
+- low-power/background restrictions and OEM battery management;
+- multiple selected apps and rapid switching.
+
+Report enforcement pass rate, missed blocks, missed unlocks, false blocks, quota-accounting error, and relock latency. Define per-platform acceptance thresholds only after POC. A standard Android consumer app must not claim absolute unbypassable blocking.
 
 ## 13. Out of scope / not yet specified
 
@@ -253,6 +307,7 @@ These require separate requirements and approval.
 | F-002 Quran reference | [05](05-quran-reference-data-security.md) | [06](06-development-testing-release-roadmap.md) §5 |
 | F-011/F-012 decision and retry | [03](03-technical-architecture.md) §6 | [06](06-development-testing-release-roadmap.md) §6 |
 | F-013/F-014 history and reward | [03](03-technical-architecture.md) §7 | [06](06-development-testing-release-roadmap.md) §7 |
+| F-019–F-023 app blocking and task unlock | [03](03-technical-architecture.md) §12 and [05](05-quran-reference-data-security.md) §10 | [06](06-development-testing-release-roadmap.md) §§7–8 |
 | NFR-01/NFR-02 offline/privacy | [05](05-quran-reference-data-security.md) | [06](06-development-testing-release-roadmap.md) §8 |
 | F-019/F-020/F-021 app protection and entitlement | [03](03-technical-architecture.md) §12 and [05](05-quran-reference-data-security.md) §§10–11 | [06](06-development-testing-release-roadmap.md) §§7–9 |
 
