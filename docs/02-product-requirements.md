@@ -94,6 +94,7 @@ The evaluation engine must not infer a missing word solely because an audio segm
 | E-SEQ | Sequence deviation | Words or ayat appear in wrong order | Identify earliest reliable divergence |
 | E-AUDIO | Audio unusable | Audio quality prevents reliable evaluation | Ask learner to retry |
 | E-ALIGN | Alignment uncertain | Recognized words cannot be mapped reliably | Ask learner to retry/review |
+| E-MISMATCH | Target-content mismatch | Recited content does not correspond to the assigned passage | Explain mismatch; retry or end without unlock |
 | E-OTHER | Other / unresolved | Error does not fit a validated category | Avoid over-specific claims |
 
 Do not label tajweed/pronunciation attributes as memorization errors unless the product owner approves a separate rule set.
@@ -113,6 +114,10 @@ The initial result contract is illustrative and must be refined in the technical
     "to_ayah": 7
   },
   "result": "uncertain",
+  "score": null,
+  "target_match": null,
+  "task_qualified": false,
+  "unlock_eligible": false,
   "errors": [],
   "reward_eligible": false,
   "audio_uploaded": false
@@ -126,8 +131,9 @@ An error item may contain: stable ayah/word identifier, error type, expected tok
 | State | Meaning | Learner action | Reward |
 |---|---|---|---|
 | CORRECT | All required target tokens/order satisfy approved policy with sufficient evidence | Continue or finish | Eligible, subject to reward policy |
-| INCORRECT | At least one validated error is sufficiently supported | Review highlighted location and retry | Not eligible for that attempt |
-| UNCERTAIN | Audio unusable, alignment weak, conflict, or evidence below threshold | Retry / record again | No penalty; no reward |
+| INCORRECT | Assigned Quran content is identified, but one or more validated word/sequence errors are sufficiently supported | Review score/highlighted location; retry or end session | Not eligible for unlock under the initial policy |
+| CONTENT_MISMATCH | Recitation does not match the assigned passage or is unrelated content | Retry with the assigned passage or end session | Not eligible for unlock |
+| UNCERTAIN | Audio unusable, alignment weak, conflict, or evidence below threshold | Retry / record again | No penalty; no reward; not eligible for unlock |
 
 A correct classification threshold and an incorrect classification threshold must be calibrated independently. The intermediate region maps to UNCERTAIN.
 
