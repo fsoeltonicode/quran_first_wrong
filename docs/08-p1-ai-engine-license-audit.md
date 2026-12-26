@@ -27,14 +27,14 @@ The following requirements are treated as fixed:
 - A model may be large where accuracy justifies the device cost.
 - No production engine is selected until reproducible tests and license review pass.
 
-The user's first platform is still **PENDING** under P0. Candidate analysis therefore considers Android and iOS integration paths without assuming an Android-first implementation.
+The user's first release platform is still **PENDING** under P0. The Product Owner has confirmed that an Android device is available for the P1 engine POC. This permits Android device validation to proceed, but it does not by itself select Android as the first-release platform or replace the comparative P0 decision.
 
 ## 3. Candidate comparison
 
 | Candidate | Current source / package snapshot | Evidence relevant to Quran First | Main risks | P1 disposition |
 |---|---|---|---|---|
 | Tilawa v6 | `@tilawa/core` 3.0.0; native Android SDK described as `dev.tilawa:tilawa-android:3.0.0`; Flutter wrapper `tilawa_sdk` 3.0.0 | Vendor reports 93.3% error precision on a 388-clip real-learner set, with 42 of 70 mistakes caught and 3 false positives; 83.5% of planted mistakes caught on phone-degraded audio; streaming word tracking and local verifier | Real-learner error recall in that set is 60%; native SDK is labelled experimental; Maven metadata and Android README are inconsistent; model/reference first-run downloads and telemetry are on by default | **Lead POC candidate, not selected** |
-| Golden Quran Tasmee Engine | Current repository README/build configuration says 0.7.0; Maven Central surfaced 0.4.6 | Portable C11 engine, Android and iOS wrappers, Flutter path; model about 25 MB; vendor reports 94.3% exact localization on a specific planted similar-ayah single-word challenge | Best headline result is a narrow planted-error test; 1.9% of correct-recitation clips had at least one word marked; Maven version does not match source README/build config; model has CC BY-SA 4.0 terms | **Active challenger** |
+| Golden Quran Tasmee Engine | Current source repository README/build configuration says 0.7.0; the current Sonatype details page exposes Android AAR 0.4.9; the current PyPI package page quick-start shows 0.6.0 | Portable C11 engine, Android and iOS wrappers, Flutter path; model about 25 MB; vendor reports 94.3% exact localization on a specific planted similar-ayah single-word challenge | Best headline result is a narrow planted-error test; 1.9% of correct-recitation clips had at least one word marked; Maven version does not match source README/build config; model has CC BY-SA 4.0 terms | **Active challenger** |
 | Quran Muaalem v3_2 | Hugging Face model `obadx/muaalem-model-v3_2`; model card declares `qml-1.0` | Large Quran-specific research/reference model and annotated-data ecosystem | 2.42 GB weights; no production mobile SDK demonstrated in the reviewed material; non-standard license adds product-wide obligations | **Research/reference only** |
 
 ### 3.1 Tilawa v6 — findings
@@ -65,7 +65,7 @@ The current README's memorization benchmark reports:
 
 This is useful evidence for word localization, but it is a narrow, deliberately constructed single-word/similar-ayah evaluation. It does not establish 94.3% recall across natural learner errors, all omission/insertion/repetition patterns, off-target speech, or complete assigned-passage qualification. The 1.9% clip-level false-mark rate also needs review against Quran First's high-precision priority. Tajweed subtests are separate, narrow, and are not evidence of comprehensive tajweed grading.
 
-**Version discrepancy:** the current repository README and `android/tasmee/build.gradle.kts` set the release version to 0.7.0, while Maven Central metadata surfaced during this audit displays 0.4.6. Do not pin 0.7.0 from documentation alone. Resolve the exact published artifact or build from a pinned source tag/commit and compare the resulting binary, model, and data checksums.
+**Version discrepancy:** the current repository README and `android/tasmee/build.gradle.kts` set the release version to 0.7.0, while the current Sonatype details page exposes AAR 0.4.9. The current PyPI package page separately shows 0.6.0, while the repository source/build configuration says 0.7.0. These are distinct distribution channels and must not be assumed to be binary-equivalent. An older search-index snippet still returned 0.4.6, showing registry search snippets can lag the live artifact page. For the Android POC, treat Maven 0.4.9 as the currently visible published-AAR baseline and test source 0.7.0 in a separate reproducible build track; compare API, packaged model/data and checksums before treating them as equivalent.
 
 **Integration conditions:** verify Android AAR and iOS Swift package at the same tag; confirm the packaged model and span/token assets; run on-device inference with audio captured locally; capture network traffic; test model/reference consistency; and test the complete error classes needed by Quran First. The public README describes no network use, but Quran First must verify this with a real network capture.
 
@@ -132,10 +132,10 @@ The POC and benchmark must put both engines through the same frozen set of adult
 |---|---|---|
 | Refresh public source, model, package and license desk audit | **DONE** | Current upstream README, native integration docs, license files and package/model pages reviewed 2026-12-26 |
 | Establish preliminary candidate dispositions | **DONE — preliminary only** | Tilawa lead POC candidate; Tasmee active challenger; Muaalem research only |
-| Pin exact reproducible release artifacts and checksums | **PENDING** | Tilawa Android 3.0.0 vs Maven 2.5.1; Tasmee source 0.7.0 vs Maven 0.4.6 |
+| Pin exact reproducible release artifacts and checksums | **PENDING** | Tilawa Android v6 source docs 3.0.0 vs Maven 2.5.1; Tasmee source 0.7.0 vs Maven 0.4.9, while PyPI package page shows 0.6.0 |
 | Reproduce installation and initialization | **PENDING** | Quran First source scaffold does not exist yet; no reproducible app build in this repository |
 | Inspect complete transitive dependency/SBOM and final APK/IPA contents | **PENDING** | Requires pinned artifacts and an integration build |
-| Verify physical-device on-device inference | **PENDING** | No target device/platform has been selected or tested in this project |
+| Verify physical-device on-device inference | **PENDING** | Android device availability is confirmed for the P1 POC; exact model, Android API level, and ABI are still pending, and no on-device run has yet been completed |
 | Verify airplane-mode inference and network silence | **PENDING** | No runtime packet capture performed |
 | Run identical sample recitations on both engines | **PENDING** | Requires reproducible candidate builds and a frozen POC sample set |
 | Complete legal approval for the exact packaged assets | **PENDING** | Desk inventory is not a legal sign-off |
@@ -163,7 +163,8 @@ P1 may be marked complete only when all of the following evidence exists:
 - Tasmee repository, benchmark, and integration guidance: https://github.com/Golden-Quran/tasmee-engine
 - Tasmee model license: https://github.com/Golden-Quran/tasmee-engine/blob/main/MODEL_LICENSE.md
 - Tasmee NOTICE and training-data credits: https://github.com/Golden-Quran/tasmee-engine/blob/main/NOTICE
-- Tasmee Maven metadata: https://central.sonatype.com/artifact/org.goldenquran/tasmee-engine
+- Tasmee Maven metadata (current details page surfaced 0.4.9): https://central.sonatype.com/artifact/org.goldenquran/tasmee-engine
+- Tasmee Python package/release channel (currently surfaced 0.6.0; not the Android AAR): https://pypi.org/project/tasmee/
 - Quran Muaalem model card and model files: https://huggingface.co/obadx/muaalem-model-v3_2
 - Quran Muaalem QML 1.0 license: https://huggingface.co/obadx/muaalem-model-v3_2/blob/main/LICENSE
 
