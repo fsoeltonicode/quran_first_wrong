@@ -171,7 +171,23 @@ A vendor claim remains **TO VALIDATE** even if copied accurately from a model ca
 
 For a material decision change, record: context, options, decision, status, consequences, evidence links, owner, and date. Update every affected document and the cross-document traceability matrix.
 
-## 11. Open questions / required inputs
+## 11. Lock, Unlock, and Reliability Lock — unresolved product domain
+
+The Lock/Unlock system and Reliability Lock were identified by the Product Owner as part of the intended product concept, but their exact behavior has not yet been documented or approved. They are therefore mandatory discovery items, not implementation assumptions.
+
+At minimum, product discovery must establish:
+- **Lock scope:** what is lockable (for example passage/content, learning stage, assessment attempt, feature, account, or another resource).
+- **Lock authority:** whether a lock is triggered by system policy, learner action, teacher/admin action, or a combination.
+- **Lock triggers:** which events and criteria create or maintain a lock.
+- **Unlock conditions:** what evidence, action, role, or policy version permits unlocking.
+- **Reliability Lock semantics:** whether this is an AI-evaluation reliability gate, a learning/content progression lock, a protection against repeated unreliable evaluations, or another distinct mechanism. Do not conflate these concepts without Product Owner confirmation.
+- **State lifecycle:** states, valid transitions, timeout/expiry, retries, manual override, and recovery.
+- **Persistence and audit:** local/offline behavior, policy version, event history, idempotency, and tamper/failure handling.
+- **Learner feedback:** what the learner sees, what action is available, and how to avoid unfair penalties.
+
+**Status:** PENDING definition. See [02 — Product Requirements](02-product-requirements.md), [03 — Technical Architecture](03-technical-architecture.md), [04 — AI Research & Benchmark](04-ai-engine-research-benchmark.md), and [06 — Development Roadmap](06-development-testing-release-roadmap.md).
+
+## 12. Open questions / required inputs
 
 1. Select target platforms and minimum supported OS/device tiers.
 2. Select the application framework and runtime based on offline AI integration, audio capture/streaming, local storage, maintainability, and delivery needs.
@@ -181,9 +197,10 @@ For a material decision change, record: context, options, decision, status, cons
 5. Approve or revise provisional quality targets after first benchmark.
 6. Determine whether Quran First assesses only memorization accuracy initially or includes a separately validated tajweed module.
 7. Confirm exact reward rules, limits, and anti-duplication behavior.
+8. Define the intended Lock/Unlock and Reliability Lock behavior, including what is locked, triggers, unlock criteria, override authority, and failure/recovery rules.
 8. Approve the canonical Quran text source and redistribution conditions.
 
-## 12. Cross-document navigation
+## 13. Cross-document navigation
 
 - Product behavior: [02 — PRD](02-product-requirements.md)
 - Implementation and data architecture: [03 — Technical Architecture](03-technical-architecture.md)
@@ -191,6 +208,6 @@ For a material decision change, record: context, options, decision, status, cons
 - Quran text, data, and privacy: [05 — Reference, Data & Security](05-quran-reference-data-security.md)
 - Sequencing and exit gates: [06 — Development Roadmap](06-development-testing-release-roadmap.md)
 
-## 13. Baseline caveat
+## 14. Baseline caveat
 
 This plan is the initial SSOT baseline for a greenfield project. The application source code has not yet been created; the repository currently contains project documentation. Framework/platform, backend needs, and secondary features remain **PENDING** until selected or approved.
