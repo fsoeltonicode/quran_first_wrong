@@ -53,8 +53,9 @@ The actual target age groups, accessibility needs, and account requirements must
 | F-016 | Additional riwayat | **PENDING / deferred** | Later |
 | F-017 | Cloud account sync | **PENDING** | Not in offline AI scope |
 | F-018 | Teacher/guardian dashboards | **PENDING** | Later discovery |
-| F-019 | Lock / Unlock system | **PENDING — semantics not defined** | Discovery before dependent workflows are implemented |
-| F-020 | Reliability Lock | **PENDING — exact meaning not defined** | Discovery and validation before implementation |
+| F-019 | Application integrity and anti-tampering protection | **PROPOSED — detailed threat model pending** | MVP security foundation |
+| F-020 | License / activation / entitlement management | **PENDING business model** | Before protected or paid access is released |
+| F-021 | Application lock / unlock and recovery policy | **PENDING enforcement policy** | Before production distribution |
 
 ## 5. Primary learner workflow
 
@@ -178,38 +179,59 @@ Exact point values, streak rules, retry limits, achievements, and anti-abuse pol
 | NFR-05 | App reports useful latency, memory, battery, and thermal performance | **PROPOSED** |
 | NFR-06 | Local user data can be exported/deleted under a defined policy | **PENDING** |
 | NFR-07 | Accessibility and target-device requirements | **PENDING** |
+| NFR-08 | Application integrity and anti-tamper defense-in-depth | **PROPOSED** |
+| NFR-09 | Store-compliant purchase, entitlement, and unlock flow | **PENDING business model** |
+| NFR-10 | Local AI/audio privacy preserved when app integrity is verified online | **CONFIRMED constraint / implementation pending** |
 
-## 12. Lock, Unlock, and Reliability Lock requirements — discovery required
 
-The Product Owner has identified these as intended Quran First concepts, but this baseline does not define their behavior. They must be specified before any dependent progression, assessment, or reward logic is implemented.
+## 12. Application protection, integrity, license, and lock/unlock
 
-The PRD must answer the following without assuming a design:
+The Product Owner clarified that application lock refers to protecting the Quran First app itself—not locking Quran lessons or using AI confidence to block recitation.
 
-| Specification item | Questions to resolve | Status |
+### Scope to specify
+
+| Area | Requirement / question | Status |
 |---|---|---|
-| Lock target/scope | What exactly becomes locked: ayah, surah, memorization stage, assessment, feature, account, or another entity? Can several scopes coexist? | **PENDING** |
-| Lock initiator | Is the lock automatic, learner-controlled, teacher/admin-controlled, policy-controlled, or mixed? | **PENDING** |
-| Lock trigger | Which events, thresholds, failures, or policy decisions cause a lock? | **PENDING** |
-| Unlock condition | What exact evidence/action is required to unlock? Is it a one-time or repeatable condition? | **PENDING** |
-| Reliability Lock meaning | Is it an AI confidence/quality gate, a progression lock based on demonstrated reliability, a safeguard after inconsistent evaluations, or a separate feature? | **PENDING — Product Owner clarification** |
-| State model | Define states, transitions, invalid transitions, expiry, cooldown, retry, and reset behavior | **PENDING** |
-| Override | Who can override, under what conditions, with what audit record? | **PENDING** |
-| Learner experience | What explanation and next action appear while locked? How are false locks appealed or recovered? | **PENDING** |
-| Offline behavior | Must lock/unlock work entirely offline? How are policy changes delivered if no network is allowed? | **PENDING** |
-| Persistence | How are lock states stored, recovered after app restart, versioned, and protected against duplicate events? | **PENDING** |
-| Reward interaction | Does lock status affect points, streaks, eligibility, or history? Define explicitly. | **PENDING** |
+| App authenticity | Detect whether the app is a genuine build from the intended distribution channel | **PROPOSED** |
+| Tamper / repackaging | Detect or raise the cost of modified/repackaged app binaries | **PROPOSED** |
+| Device signals | Decide how rooted/jailbroken, emulator, compromised OS, or unsupported device signals are treated | **PENDING** |
+| License / entitlement | Decide whether there are paid features, subscriptions, device activations, organizational licenses, or no licensing lock at all | **PENDING** |
+| Lock target | Which app capabilities are restricted when integrity or entitlement checks fail? Preserve user data and public/free functionality where possible | **PENDING** |
+| Unlock path | Official store reinstall/update, restore purchase, sign-in/license refresh, or support/recovery process | **PENDING** |
+| Offline grace | Decide how long a verified entitlement may be used offline and what happens after expiry | **PENDING** |
+| Failure policy | Distinguish confirmed tampering/revocation from temporary network failure, unsupported attestation, and service outage | **PENDING** |
+| Audit / privacy | Define what integrity metadata is sent, retained, and disclosed; never send audio or recitation transcripts | **CONFIRMED constraint / details pending** |
+| Store compliance | Use platform APIs and payment mechanisms appropriate to each store and business model | **REQUIRED; implementation pending** |
 
-Do not treat the engine's CORRECT / INCORRECT / UNCERTAIN classification as synonymous with Reliability Lock. They may be related, but their relationship must be specified and tested.
+### Recommended design constraints
 
-### Required acceptance tests (to be authored after rules are approved)
-- Each valid lock trigger creates the intended state exactly once.
-- Only approved actor/action/evidence can unlock a locked resource.
-- Invalid or out-of-order transitions are rejected safely.
-- Lock state survives process termination and device restart according to the approved persistence policy.
-- Duplicate event delivery does not duplicate state transitions or rewards.
-- UNCERTAIN evaluation does not cause an unintended lock or penalty.
-- Offline lock/unlock behavior matches the approved policy.
-- A false or erroneous lock has a documented recovery/appeal path.
+- Do not use cross-app overlays, Android `SYSTEM_ALERT_WINDOW`, Accessibility Service, Device Admin, or other invasive privileges to enforce app protection.
+- Use a normal in-app lock/recovery screen for user feedback; enforce restrictions in the domain/access-control layer.
+- Do not rely on UI hiding, client-only checks, or a hard-coded secret as the protection boundary.
+- Use platform app integrity mechanisms where applicable: Google Play Integrity on Android and App Attest/DeviceCheck on iOS, with backend verification as required by each platform.
+- Keep AI inference, model execution, and recitation audio local. Attestation/entitlement requests may transmit only the minimum app/device/purchase metadata needed for verification.
+- A temporary network failure or unsupported attestation must not be interpreted automatically as confirmed piracy.
+- Do not block access to a user's locally stored learning data merely because an integrity service is temporarily unavailable.
+- If digital functionality/content is sold inside store-distributed apps, use the relevant store billing system unless a documented policy exception applies.
+
+### Store-specific policy guardrails
+
+- Apple: use public APIs for their intended purpose; do not download/execute code that changes app functionality; do not hide undocumented features; use In-App Purchase for digital features/content unlock where required. See [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), particularly 2.5 and 3.1.
+- Google Play: Play Integrity provides app/account/device signals and expects backend validation of tokens. Google Play Billing is required for digital app functionality/content unless policy exceptions apply. See [Play Integrity](https://developer.android.com/google/play/integrity/overview) and [Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818).
+
+### Acceptance criteria to define before implementation
+
+- Valid signed official app build is accepted.
+- Tampered or unrecognized build is handled according to a documented risk policy.
+- Valid purchase/entitlement can be restored using the platform-approved flow.
+- Temporary network/service outage follows a bounded, user-friendly offline grace policy.
+- No app-integrity failure causes deletion or corruption of Quran/reference/progress data.
+- Lock state survives restart and cannot be bypassed merely by dismissing a UI overlay.
+- Protected actions are guarded at service/domain boundaries.
+- No recitation audio, transcript, or AI inference payload is sent during integrity verification.
+- Store billing and privacy declarations match actual product behavior.
+
+**Important:** store approval is never guaranteed by adding a security SDK. The complete app, permissions, disclosures, SDKs, and payment flow are reviewed.
 
 ## 13. Out of scope / not yet specified
 
@@ -232,6 +254,7 @@ These require separate requirements and approval.
 | F-011/F-012 decision and retry | [03](03-technical-architecture.md) §6 | [06](06-development-testing-release-roadmap.md) §6 |
 | F-013/F-014 history and reward | [03](03-technical-architecture.md) §7 | [06](06-development-testing-release-roadmap.md) §7 |
 | NFR-01/NFR-02 offline/privacy | [05](05-quran-reference-data-security.md) | [06](06-development-testing-release-roadmap.md) §8 |
+| F-019/F-020/F-021 app protection and entitlement | [03](03-technical-architecture.md) §12 and [05](05-quran-reference-data-security.md) §§10–11 | [06](06-development-testing-release-roadmap.md) §§7–9 |
 
 ## 15. Open product decisions
 
