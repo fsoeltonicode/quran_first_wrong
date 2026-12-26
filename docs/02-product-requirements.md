@@ -227,7 +227,7 @@ A qualified Quran task may request temporary access. Once the platform confirms 
 7. Learner reviews the score and may retry or finish the session. Finishing is a user choice, not an automatic qualification.
 8. The task-qualification policy combines the learner's Finish action with verified assigned-passage identity and minimum target coverage/sequence evidence. A sufficiently matched but imperfect recitation may qualify; unrelated or unverified content cannot.
 9. Only a qualifying finished task emits one idempotent TaskQualified event.
-9. The Focus Controller requests platform unlock. The 30-minute clock starts only after platform confirmation of successful unlock.
+10. The Focus Controller requests platform unlock. The 30-minute clock starts only after platform confirmation of successful unlock.
 10. At the fixed deadline, the Focus Controller reapplies the restriction and returns to LOCKED.
 
 ### Task qualification rules
