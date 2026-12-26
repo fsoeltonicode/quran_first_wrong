@@ -100,7 +100,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 - Process a selected passage end-to-end.
 - Capture partial/final recognition and alignment where available.
 - Detect omission, substitution, insertion, repetition, and sequence deviation.
-- Implement CORRECT / INCORRECT / UNCERTAIN output.
+- Implement CORRECT / INCORRECT / CONTENT_MISMATCH / UNCERTAIN output plus a separate versioned task-qualification decision.
 - Verify airplane-mode behavior.
 
 **Deliverables**
