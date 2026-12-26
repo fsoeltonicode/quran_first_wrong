@@ -121,15 +121,15 @@ Exact retention periods, local export, account deletion, and backup behavior are
 
 ## 10. Distraction App Blocking: Privacy, Permissions, and Platform Constraints
 
-The Quran First lock feature monitors and restricts user-selected apps/sites until a Quran task is completed, grants a temporary usage quota, and re-locks when the quota is consumed. It is not binary anti-tampering or app licensing.
+The Quran First lock feature restricts user-selected apps/sites until a Quran task is completed, then grants a fixed 30-minute elapsed-time unlock window from successful platform unlock and re-locks at expiry. The timer runs even if the selected app is not opened.
 
 ### Data minimization and disclosure
 
 - Ask the user to select the specific apps/sites to restrict.
-- Collect only identifiers/tokens and foreground usage needed to enforce those rules.
+- Collect only selected app/site identifiers/tokens and the minimum foreground-app signals needed to enforce restrictions; do not use foreground time as the unlock-window clock.
 - Do not collect a full installed-app inventory or unrelated app history unless separately justified and approved by platform policy.
 - Disclose exactly what app-usage information is accessed, why the permission is needed, how it is processed, and whether it is stored/shared.
-- Keep task completion, quota ledger, and app-usage state local by default.
+- Keep task completion, unlock grant/deadline, selected target set, and enforcement state local by default.
 - Never send app-usage data, Quran transcripts, or recitation audio to an AI/cloud service.
 - Provide a clear way to disable the feature and explain that revoking required platform permissions makes enforcement inactive.
 
@@ -147,15 +147,15 @@ References: [UsageStatsManager](https://developer.android.com/reference/android/
 - FamilyControls authorization can be requested for an individual or a child/guardian arrangement.
 - FamilyActivityPicker lets the user select apps, categories, and websites using privacy-preserving opaque tokens.
 - ManagedSettings applies OS-managed shields to selected targets.
-- DeviceActivity monitors actual app/site foreground use and triggers an extension callback when the configured threshold is exceeded; the extension can reapply the shield even when the main app is not running.
+- Candidate for the fixed elapsed window: register a non-repeating DeviceActivitySchedule aligned to the unlock expiry and use DeviceActivityMonitor interval-end handling to reapply the shield. Apple documents the schedule as calendar-based and notes callbacks are delivered when the device is in use; prove actual expiry behavior on physical devices.
 - Before App Store distribution, request Apple's Family Controls distribution entitlement for the app and relevant Screen Time extensions.
 - Individual self-authorization is user-approved but can be revoked by the device owner; do not promise unbreakable enforcement.
 
-References: [FamilyControls AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings shield](https://developer.apple.com/documentation/managedsettings/shieldsettings), [DeviceActivity event threshold](https://developer.apple.com/documentation/deviceactivity/deviceactivityevent/threshold), [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
+References: [FamilyControls AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings shield](https://developer.apple.com/documentation/managedsettings/shieldsettings), [DeviceActivitySchedule](https://developer.apple.com/documentation/deviceactivity/deviceactivityschedule), [DeviceActivityCenter](https://developer.apple.com/documentation/deviceactivity/deviceactivitycenter), [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
 
 ### Reliability and retention
 
-Persist the lock policy, task-completion grant, quota, consumed usage, and enforcement state so they can be reconciled after app termination/reboot. Store policy version and platform/OS version for diagnostics. Use OS-reported foreground activity or monotonic duration accounting so changing the wall clock cannot add usage quota.
+Persist the lock policy, task-completion ID, unlock grant, unlock-applied timestamp, fixed expiry timestamp, and enforcement state so they can be reconciled after app termination/reboot. Store policy version and platform/OS version for diagnostics. Use monotonic elapsed time during a boot session where available; after reboot restore from the persisted deadline and check for clock anomalies. A fully offline device has no continuously trusted external time source across reboot, so do not claim that user clock manipulation is impossible unless a trusted-time design is added and validated.
 
 If permissions/authorization are revoked or enforcement is unavailable, the app must show ENFORCEMENT_DEGRADED, not falsely claim the selected app is locked. Exact local retention, backup, and deletion rules remain subject to privacy approval.
 
