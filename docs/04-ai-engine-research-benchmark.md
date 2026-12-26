@@ -191,7 +191,7 @@ Do not simply majority-vote engines. Their errors may be correlated. A combined 
 
 ## 9. Boundary: AI evaluation vs distraction-app enforcement
 
-Quran First's app-blocking system is a separate focus-control subsystem. It locks selected distracting apps until a Quran task is completed, grants a time-limited usage allowance, and re-locks when that allowance is consumed. It is not part of the Quran AI model and must not be inferred from AI confidence.
+Quran First's app-blocking system is a separate focus-control subsystem. It locks selected distracting apps until a Quran task is completed, then grants a fixed 30-minute elapsed-time unlock window from successful platform unlock and re-locks when that deadline expires, whether or not the targets are used. It is not part of the Quran AI model and must not be inferred from AI confidence.
 
 AI evaluation continues to use the metrics in this document: precision, recall, false positives, localization, calibration, uncertain rate, and per-condition performance. An UNCERTAIN result must not automatically grant or revoke app access; the PRD must define which task-completion outcomes generate an unlock grant.
 
