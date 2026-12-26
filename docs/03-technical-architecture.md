@@ -16,7 +16,10 @@ Define a framework-neutral architecture for offline recitation assessment. Quran
 - Hafs 'an 'Asim is the initial reference scope (**CONFIRMED**).
 - Word and sequence correctness takes priority (**CONFIRMED**).
 - Model size may be large where device requirements and accuracy justify it (**CONFIRMED**).
-- Application framework, target platforms, and implementation architecture are **PENDING** selection.
+- Android personal devices are the first implementation target; prepare platform-neutral core contracts for a later iOS implementation (**CONFIRMED**).
+- Initial audience is adults practicing self-discipline on their own personal phones (**CONFIRMED**).
+- Android app blocking is best-effort; device-owner/MDM provisioning is not required for the initial release (**CONFIRMED**).
+- The application framework/runtime remains **PENDING** selection.
 
 ## 3. Logical component map
 
@@ -236,62 +239,83 @@ Earlier planning mentioned Android 10 / ARM64 / 4 GB RAM as a possible minimum t
 
 ## 12. Distraction App Blocking and Task-Based Unlock Architecture
 
-This subsystem restricts selected distracting apps (for example Instagram) until the learner completes a Quran task. A verified completion grants a fixed 30-minute elapsed-time window after successful platform unlock; at its deadline, the restriction is applied again whether or not the selected apps were used.
+This subsystem restricts user-selected distracting apps on an adult user's personal Android phone until a Quran task qualifies. Android is the first implementation target; the shared task/qualification/unlock contracts must remain platform-neutral for a later iOS adapter. Enforcement on ordinary Android consumer devices is explicitly best-effort; the first release does not require managed-device provisioning.
 
 ### 12.1 Components
 
-- **Focus Policy Repository:** selected app/site tokens or package identifiers, lock policy, fixed unlock-window duration, target grouping, and policy version.
-- **Task Completion Adapter:** receives a verified completion event from the Quran learning flow.
-- **Unlock Grant Service:** creates one unique grant per completed task and starts its 30-minute period only after successful platform unlock.
-
-- **Unlock Window Ledger:** persists `unlock_applied_at`, `expires_at`, and grant state. It does not count foreground app usage.
-- **Expiry Scheduler/Reconciler:** schedules the expiry action and re-applies the platform lock at the deadline; reconciles state after restart/reboot.
-- **Platform App Blocking Adapter:** translates focus policy into the platform's supported enforcement controls.
-- **Enforcement Health Monitor:** checks required permissions/authorizations and reconciles intended state with platform state.
-- **Block Screen / Shield UI:** explains that a target app is restricted and what task unlocks it; UI is not itself the enforcement mechanism.
+- **Focus Policy Repository:** selected app package identifiers/tokens, enabled state, fixed unlock-window duration, target grouping, and policy version. Website targets remain a separate pending scope.
+- **Task Qualification Adapter:** accepts an evaluator result plus the versioned task-completion policy; emits TaskQualified only when assigned-passage identity, coverage, and word/sequence criteria pass.
+- **Unlock Grant Service:** creates one unique grant per qualified task and starts its 30-minute interval only after platform-confirmed unlock.
+- **Unlock Window Ledger:** persists unlock_applied_at, expires_at, grant state, task ID, and selected target set. It never counts active foreground use.
+- **Android Target-App Observer:** detects selected target apps becoming foreground through a narrowly scoped, policy-reviewed mechanism.
+- **Blocker Surface / Task Router:** displays the restriction and routes the user to the Quran First task Activity when Android permits. It must handle launches from launcher icons and notification taps.
+- **Expiry Scheduler/Reconciler:** schedules/reconciles the fixed expiry and reapplies the restriction after deadline, including after process death/reboot.
+- **Platform App Blocking Adapter:** translates shared focus policy into Android-native behavior first and a separate iOS-native implementation later.
+- **Enforcement Health Monitor:** checks permissions/authorization and reconciles desired lock state with actual platform capability.
+- **Local Audit Repository:** stores selected target IDs, task qualification ID, unlock grant, deadline, and enforcement events; it does not collect unrelated app history.
 
 ### 12.2 Logical flow
 
 ```mermaid
 flowchart TD
-  Policy[Selected distraction apps + quota policy] --> Guard[Platform app-blocking adapter]
-  Guard --> Locked[Target apps locked]
-  Task[Quran task] --> Verify[Task completion verifier]
-  Verify --> Grant[Idempotent unlock grant]
-  Grant --> Unlock[Temporarily remove restriction]
-  Unlock --> Timer[Fixed 30-minute elapsed timer]
-  Timer -->|Before expiry| Unlock
-  Timer -->|At expires_at| Relock[Reapply platform restriction]
+  Policy[Selected app targets] --> Guard[Android app-blocking adapter]
+  Guard --> Locked[Targets restricted]
+  Launch[Target launched from icon or notification] --> Observe[Target-app observer]
+  Observe --> Block[Blocker surface and task Activity]
+  Task[Quran recitation task] --> Eval[Local content and sequence evaluation]
+  Eval --> Qualify{Task qualifies?}
+  Qualify -->|No| Feedback[Score, feedback, retry or end session]
+  Qualify -->|Yes| Grant[Idempotent unlock grant]
+  Grant --> Unlock[Request platform unlock]
+  Unlock --> Confirm{Platform confirms unlock?}
+  Confirm -->|No| Degraded[ENFORCEMENT_DEGRADED; no timer consumed]
+  Confirm -->|Yes| Timer[Start fixed 30-minute elapsed window]
+  Timer -->|Before expiry| Timer
+  Timer -->|At expires_at| Relock[Reapply target restriction]
   Relock --> Locked
-  Health[Permission / authorization monitor] --> Guard
-  Health --> Degraded[ENFORCEMENT_DEGRADED]
+  Health[Permission / service monitor] --> Guard
+  Health --> Degraded
 ```
+
+The diagram represents the desired logical behavior. Android may impose background-Activity launch restrictions or OEM-specific delays; the POC must validate the blocker/route path and provide a safe fallback rather than claiming seamless interception on every device.
 
 ### 12.3 States and local data model
 
-Conceptual states:
-- LOCKED
+Conceptual task states:
 - TASK_IN_PROGRESS
-- UNLOCK_GRANTED
+- EVALUATED
+- TASK_QUALIFIED
+- NEEDS_RETRY
+- CONTENT_MISMATCH
+- UNCERTAIN
+- ABANDONED
+
+Conceptual focus states:
+- LOCKED
+- UNLOCK_REQUESTED
 - TEMPORARY_ACCESS_ACTIVE
-- QUOTA_EXHAUSTED
+- UNLOCK_WINDOW_EXPIRED
 - ENFORCEMENT_DEGRADED
 
 Proposed local entities:
 
 | Entity | Key fields | Purpose |
 |---|---|---|
-| focus_policy | policy_id, selected_targets, unlock_window_ms (default 1,800,000), enabled, version | Defines target set and fixed unlock window |
+| focus_policy | policy_id, selected_app_targets, unlock_window_ms (default 1,800,000), enabled, version | Defines selected app targets and fixed access window |
 | focus_cycle | cycle_id, policy_id, required_task_id, state, created_at, updated_at | Tracks one task-to-access cycle |
-| unlock_grant | grant_id, cycle_id, task_completion_id, unlock_applied_at, expires_at, state, policy_version | Idempotent proof of temporary access and fixed deadline |
-| expiry_schedule | schedule_id, grant_id, platform_alarm_or_activity_id, expected_deadline, schedule_state | Tracks OS expiry callback/scheduler registration |
-| enforcement_event | event_id, target_id, action, result, platform, timestamp, reason | Records lock/unlock attempts and outcomes |
-| enforcement_health | platform_authorization, required_permissions, last_verified_at, health_state | Shows whether app blocking can operate |
+| task_evaluation | evaluation_id, task_id, outcome, score, target_match, coverage, sequence_result, policy_version | Stores score/evidence separately from unlock qualification |
+| task_qualification | qualification_id, task_id, evaluation_id, qualified, reason, policy_version, created_at | Auditable decision that may create an unlock grant |
+| unlock_grant | grant_id, cycle_id, qualification_id, unlock_applied_at, expires_at, state, policy_version | Idempotent proof of temporary access and fixed deadline |
+| expiry_schedule | schedule_id, grant_id, platform_schedule_id, expected_deadline, schedule_state | Tracks OS expiry callback/scheduler registration |
+| enforcement_event | event_id, target_id, action, result, platform, timestamp, reason, launch_source | Records lock/unlock and launch-routing attempts |
+| enforcement_health | required_permissions, last_verified_at, health_state | Shows whether app blocking can operate |
 
 Constraints:
-- unique unlock grant per task completion and policy/cycle;
-- expiry must be later than unlock_applied_at by exactly the approved window duration;
-- the same task completion cannot create multiple overlapping grants unless policy explicitly permits it;
+- only a positive task_qualification may create an unlock grant;
+- CONTENT_MISMATCH, UNCERTAIN, NEEDS_RETRY, and ABANDONED cannot create a grant;
+- unique unlock grant per qualification and focus policy/cycle;
+- expiry must be exactly the approved window duration after unlock_applied_at;
+- a session-end action cannot mutate an unqualified evaluation into a qualified task;
 - transitions and deadline persistence must be transactional/idempotent;
 - record platform and OS version for diagnostics;
 - do not collect/store unrelated app usage if only selected targets are required.
@@ -300,48 +324,44 @@ Constraints:
 
 The confirmed rule is a fixed **30-minute elapsed-time window from successful platform unlock**.
 
-- Start the clock only after the Platform App Blocking Adapter confirms that the selected targets have been unblocked. Task completion alone does not start the clock.
-- Calculate `expires_at = unlock_applied_at + 30 minutes`.
+- Start the clock only after the Platform App Blocking Adapter confirms that the selected target set has been unblocked.
+- Calculate expires_at = unlock_applied_at + 30 minutes.
 - The countdown runs continuously. It does not pause when the user switches apps, locks the screen, idles, or never opens a selected target.
 - All selected targets in one grant share one expiry timestamp.
 - At expiry, the Expiry Scheduler/Reconciler must reapply the platform restriction.
-- If unblocking partially fails, do not silently start a full grant for a target set whose effective state is unknown; reconcile each target and apply an approved partial-success policy.
-- Persist both the absolute expiry and enough clock metadata to detect reboot/time anomalies. Use a monotonic clock for elapsed duration during a single boot where available; after reboot, restore from the persisted deadline and run clock-integrity checks.
-- A fully offline device has no continuously trusted external time source across reboot. The product must define the safe behavior when clock rollback/tampering is suspected; do not claim perfect anti-tamper timing without an external trusted-time design and measured evidence.
+- Failed or unconfirmed unlock must not start or consume a 30-minute window.
+- If unblocking partially fails, do not grant a full-window state to targets whose effective state is unknown; reconcile targets and apply an explicit partial-success policy.
+- Persist the absolute expiry and sufficient clock metadata to detect reboot/time anomalies. Use monotonic time for elapsed duration within a boot where available; after reboot, restore from persisted state and run clock-integrity checks.
+- A fully offline device has no continuously trusted external time source across reboot. Define safe behavior when clock rollback/tampering is suspected; do not claim perfect anti-tamper timing without independent evidence.
 
-On expiry, timer delivery may be delayed by OS scheduling/background limits. The POC must measure actual relock latency, especially while a target app is foreground and Quran First is not visible.
+The OS may delay timer delivery. The POC must measure actual relock latency, especially while a target app is foreground and Quran First is not visible.
 
 ### 12.5 Platform adapters
 
-**iOS**
-- Request FamilyControls authorization for an individual or a family setup as the selected product mode requires.
-- Use FamilyActivityPicker for privacy-preserving selection of apps/sites.
-- Apply restrictions through ManagedSettings shield settings.
-- Candidate approach: register a non-repeating DeviceActivitySchedule whose interval ends at the persisted unlock deadline; use DeviceActivityMonitor interval-end handling to reapply the shield. Apple's docs say interval callbacks are delivered when the device is in use, so test expiry while the target remains foreground, while the device is idle, and on the next device use.
-- Do not use a DeviceActivityEvent foreground-usage threshold for this requirement: it measures selected-app activity, whereas this product window expires 30 minutes after unlock regardless of use.
-- Confirm schedule registration limits, callback timing, extension execution, and relock latency on physical devices before treating this as reliable.
-- Obtain Apple's Family Controls distribution entitlement for the app and relevant extensions before App Store release.
-- Individual authorization can be revoked by the device owner; do not claim the control is impossible to bypass.
+**Android personal device — first release**
 
-**Android personal device**
-- UsageStatsManager can read usage events/statistics with user-granted Usage Access; it observes usage but does not itself suspend a target package.
-- The 30-minute timer is a wall-clock deadline from successful unlock, not a foreground-use counter. Candidate approaches include a timer in the approved blocker component plus AlarmManager deadline reconciliation. Exact alarms require special access for modern targets; SCHEDULE_EXACT_ALARM is user-granted/revocable, while USE_EXACT_ALARM is restricted by Google Play to core alarm/timer/calendar use cases. Do not assume Quran First qualifies for USE_EXACT_ALARM.
-- If precise alarm access is unavailable, measure whether the chosen foreground monitor can re-lock while the target remains open; otherwise document a possible relock delay and do not claim exact-time enforcement.
-- A POC may evaluate a narrowly scoped AccessibilityService for foreground-app event detection and a blocking surface. This sensitive Play API requires disclosure, affirmative consent, and Play Console declaration; do not set isAccessibilityTool=true unless the app genuinely qualifies as an accessibility tool.
-- A normal consumer app cannot use DevicePolicyManager package suspension unless provisioned as Device Owner/Profile Owner or an authorized delegate.
-- Treat consumer-device blocking as best-effort until tested. Users may revoke permissions, stop/uninstall the service, or use unsupported bypass routes.
+- User selects the specific apps to restrict and grants the required Usage Access and any additional platform permission used by the chosen implementation.
+- UsageStatsManager can read usage events/statistics but does not itself suspend a target package.
+- The POC may evaluate a narrowly scoped AccessibilityService or another Play-permitted mechanism for target foreground detection. If AccessibilityService is used, provide prominent in-app disclosure, affirmative consent, and required Play declaration; do not label Quran First an accessibility tool unless it genuinely qualifies.
+- Detect launches from both launcher icons and target-app notification taps. Display the blocker surface and route to the Quran First task Activity where allowed.
+- Android background-Activity launch rules, OEM variations, battery restrictions, permission revocation, service stop, and alternate launch paths may prevent or delay redirection. Measure these limitations and provide a truthful fallback.
+- A normal consumer app cannot call DevicePolicyManager package suspension as a regular install path. Device Owner/Profile Owner provisioning is explicitly not required for the first release.
+- Best-effort enforcement is accepted; never promise that a user cannot bypass it.
 
-**Android managed-device option**
-- DevicePolicyManager setPackagesSuspended can suspend packages at OS level for Device Owner/Profile Owner or an authorized delegate. This is a separate managed-device deployment mode, not the normal consumer app install path.
+**iOS personal device — later implementation**
+
+- Keep shared task qualification, fixed-window semantics, and persisted state independent of iOS APIs.
+- When iOS work begins, evaluate FamilyControls authorization, FamilyActivityPicker, ManagedSettings shields, and a separate DeviceActivity expiry/reconciliation design.
+- Obtain Apple's Family Controls distribution entitlement for the app and relevant extensions before distribution.
+- Individual authorization can be revoked. Do not assume the iOS enforcement or timer behavior is identical to Android.
 
 ### 12.6 Enforcement reliability and failure behavior
 
-- Persist desired lock state and reconcile it after process restart, boot, and permission/authorization changes.
-- If permission is revoked, move to ENFORCEMENT_DEGRADED and clearly notify the learner; do not claim targets remain locked.
-- At the fixed expiry timestamp (unlock_applied_at + 30 minutes), reapply restrictions while the target app is foreground where the OS supports it; measure actual relock delay.
-- Do not count active app usage: the deadline is independent of whether a selected app is opened.
-- Define whether browser/web versions, clones, profiles, and secondary devices are within supported scope.
-- iOS DeviceActivity threshold enforcement must not depend on the main app remaining in the foreground. Android behavior must be proven on every target OS/device tier.
+- Persist desired lock state and reconcile it after process restart, boot, permission/authorization changes, and OS updates.
+- If permission is revoked or the observer stops, enter ENFORCEMENT_DEGRADED, notify the learner, and do not claim targets remain locked.
+- At the fixed deadline, reapply restrictions while the target is foreground where the OS supports it; record actual relock delay.
+- Do not count active app usage. The deadline is independent of whether a selected app is opened.
+- Initial app blocking is limited to supported selected apps. Website/browser domains, clones, work profiles, and secondary devices remain **PENDING**.
 - Quran AI inference and learner audio remain local. App-usage monitoring is a separate sensitive-data domain and must be minimized and disclosed.
 
 ### 12.7 Platform references
@@ -350,12 +370,6 @@ On expiry, timer delivery may be delayed by OS scheduling/background limits. The
 - [Android AlarmManager exact-alarm guidance](https://developer.android.com/develop/background-work/services/alarms)
 - [Google Play exact alarm permission policy](https://support.google.com/googleplay/android-developer/answer/16558241)
 - [Android AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491)
-- [Android DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager)
-- [Apple FamilyControls AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter)
-- [Apple FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker)
-- [Apple ManagedSettings ShieldSettings](https://developer.apple.com/documentation/managedsettings/shieldsettings)
-- [Apple DeviceActivitySchedule](https://developer.apple.com/documentation/deviceactivity/deviceactivityschedule)
-- [Apple DeviceActivityCenter callback behavior](https://developer.apple.com/documentation/deviceactivity/deviceactivitycenter)
 - [Apple Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement)
 
 ## 13. Security and privacy architecture
