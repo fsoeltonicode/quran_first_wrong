@@ -11,7 +11,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 ## 2. Delivery principles
 
-- Do not start production integration before auditing the real application repository.
+- Quran First is greenfield; establish the application scaffold and test baseline before feature integration.
 - Prove offline behavior early.
 - Validate the Quran reference independently from AI.
 - Compare candidate engines on identical data.
@@ -26,7 +26,8 @@ Turn the product requirements and architecture into sequenced engineering work w
 **Tasks**
 - Confirm the first MVP scope and priority workflows in [02 — PRD](02-product-requirements.md).
 - Define Distraction App Blocking requirements: selected targets, task-completion unlock, quota semantics, automatic re-lock, permission health, and recovery.
-- Run Android and iOS feasibility spikes to establish what the OS actually enforces on supported personal devices and what store declarations/entitlements are required.
+- Build a minimal app-blocking proof of concept for each target OS: lock a selected app, unlock after a test task, count a 30-minute usage allowance, and re-lock on quota exhaustion.
+- Record OS version/device, actual relock latency, bypass paths, permission revocation behavior, and required Play declarations/Apple entitlements.
 - Decide whether the 30-minute allowance counts active foreground usage or elapsed wall-clock time; decide shared versus per-app quota.
 - Select target platforms and minimum supported OS/device tiers.
 - Compare and select the application framework/runtime using offline AI integration, audio streaming, native SDK interoperability, local storage, testability, maintainability, and team capability.
@@ -40,6 +41,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 - MVP scope and target-device matrix.
 - Approved app-blocking policy and quota semantics.
 - Android/iOS capability and store-compliance assessment with documented enforcement limitations.
+- Reproducible app-blocking POC report with measured lock/unlock/relock behavior on selected devices.
 - Initial system boundary and deployment/asset strategy.
 - Greenfield application scaffold and reproducible build.
 - CI, lint/format, and test baseline.
@@ -48,6 +50,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 - Product Owner approves platform/framework and MVP boundaries.
 - A clean checkout builds successfully and automated checks run.
 - The app shell can start without a cloud service; architecture preserves local-only inference and audio.
+- Platform feasibility is known well enough to avoid promising identical hard-lock behavior on Android and iOS.
 
 ### Phase 1 — AI engine and license audit
 
@@ -278,7 +281,7 @@ See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 - Repeated session finalization does not duplicate rewards.
 - Task unlock, active-usage accounting, quota exhaustion, immediate re-lock, permission revocation, reboot, and bypass paths are tested.
 - No unrelated app-usage history, Quran transcript, or audio is collected or transmitted.
-- Reliability Lock false-positive/false-negative behavior is measured against an approved definition.
+- App-blocking enforcement pass rate, missed locks/unlocks, quota-accounting error, and relock latency are measured separately for every supported platform/device tier.
 - Crash or app termination during reward persistence is recoverable.
 - Local history remains accessible offline.
 
