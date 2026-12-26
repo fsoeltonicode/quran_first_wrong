@@ -237,7 +237,7 @@ flowchart TD
   P3 --> P4[Phase 4: Benchmark]
   P4 --> P5[Phase 5: Product integration]
   P2 --> P5
-  P5 --> P6[Phase 6: Task unlock/quota/relock/reward]
+  P5 --> P6[Phase 6: Task qualification/fixed window/relock/reward]
   P5 --> P7[Phase 7: Hardening]
   P6 --> P8[Phase 8: Release]
   P7 --> P8
@@ -264,7 +264,7 @@ See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.m
 - Similar-word/similar-verse confusions.
 - Passage boundary and partial recitation.
 - Pause, restart, self-correction, and interrupted audio.
-- Male/female/child/adult voice samples where appropriate and consented.
+- Adult voice samples matching the first-release audience; future age groups require separate product and dataset approval.
 - Different recitation pace and microphone/device conditions.
 - Noise, clipping, silence, echo, and low volume.
 - Unseen reciters and held-out passages.
