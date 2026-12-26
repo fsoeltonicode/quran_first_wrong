@@ -53,6 +53,8 @@ The actual target age groups, accessibility needs, and account requirements must
 | F-016 | Additional riwayat | **PENDING / deferred** | Later |
 | F-017 | Cloud account sync | **PENDING** | Not in offline AI scope |
 | F-018 | Teacher/guardian dashboards | **PENDING** | Later discovery |
+| F-019 | Lock / Unlock system | **PENDING — semantics not defined** | Discovery before dependent workflows are implemented |
+| F-020 | Reliability Lock | **PENDING — exact meaning not defined** | Discovery and validation before implementation |
 
 ## 5. Primary learner workflow
 
@@ -177,7 +179,39 @@ Exact point values, streak rules, retry limits, achievements, and anti-abuse pol
 | NFR-06 | Local user data can be exported/deleted under a defined policy | **PENDING** |
 | NFR-07 | Accessibility and target-device requirements | **PENDING** |
 
-## 12. Out of scope / not yet specified
+## 12. Lock, Unlock, and Reliability Lock requirements — discovery required
+
+The Product Owner has identified these as intended Quran First concepts, but this baseline does not define their behavior. They must be specified before any dependent progression, assessment, or reward logic is implemented.
+
+The PRD must answer the following without assuming a design:
+
+| Specification item | Questions to resolve | Status |
+|---|---|---|
+| Lock target/scope | What exactly becomes locked: ayah, surah, memorization stage, assessment, feature, account, or another entity? Can several scopes coexist? | **PENDING** |
+| Lock initiator | Is the lock automatic, learner-controlled, teacher/admin-controlled, policy-controlled, or mixed? | **PENDING** |
+| Lock trigger | Which events, thresholds, failures, or policy decisions cause a lock? | **PENDING** |
+| Unlock condition | What exact evidence/action is required to unlock? Is it a one-time or repeatable condition? | **PENDING** |
+| Reliability Lock meaning | Is it an AI confidence/quality gate, a progression lock based on demonstrated reliability, a safeguard after inconsistent evaluations, or a separate feature? | **PENDING — Product Owner clarification** |
+| State model | Define states, transitions, invalid transitions, expiry, cooldown, retry, and reset behavior | **PENDING** |
+| Override | Who can override, under what conditions, with what audit record? | **PENDING** |
+| Learner experience | What explanation and next action appear while locked? How are false locks appealed or recovered? | **PENDING** |
+| Offline behavior | Must lock/unlock work entirely offline? How are policy changes delivered if no network is allowed? | **PENDING** |
+| Persistence | How are lock states stored, recovered after app restart, versioned, and protected against duplicate events? | **PENDING** |
+| Reward interaction | Does lock status affect points, streaks, eligibility, or history? Define explicitly. | **PENDING** |
+
+Do not treat the engine's CORRECT / INCORRECT / UNCERTAIN classification as synonymous with Reliability Lock. They may be related, but their relationship must be specified and tested.
+
+### Required acceptance tests (to be authored after rules are approved)
+- Each valid lock trigger creates the intended state exactly once.
+- Only approved actor/action/evidence can unlock a locked resource.
+- Invalid or out-of-order transitions are rejected safely.
+- Lock state survives process termination and device restart according to the approved persistence policy.
+- Duplicate event delivery does not duplicate state transitions or rewards.
+- UNCERTAIN evaluation does not cause an unintended lock or penalty.
+- Offline lock/unlock behavior matches the approved policy.
+- A false or erroneous lock has a documented recovery/appeal path.
+
+## 13. Out of scope / not yet specified
 
 - Certified tajweed grading, makharij diagnosis, or teacher replacement.
 - Tafsir, translation, and religious guidance content.
@@ -188,7 +222,7 @@ Exact point values, streak rules, retry limits, achievements, and anti-abuse pol
 
 These require separate requirements and approval.
 
-## 13. Traceability
+## 14. Traceability
 
 | Product requirement | Architecture | Test plan |
 |---|---|---|
@@ -199,7 +233,7 @@ These require separate requirements and approval.
 | F-013/F-014 history and reward | [03](03-technical-architecture.md) §7 | [06](06-development-testing-release-roadmap.md) §7 |
 | NFR-01/NFR-02 offline/privacy | [05](05-quran-reference-data-security.md) | [06](06-development-testing-release-roadmap.md) §8 |
 
-## 14. Open product decisions
+## 15. Open product decisions
 
 - Confirm target user segments and minimum supported device.
 - Confirm and approve the MVP feature inventory in this PRD before application implementation begins.
