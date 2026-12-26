@@ -131,7 +131,7 @@ This is a logical architecture, not a framework-specific implementation design. 
 
 | Phase | Objective | Exit gate |
 |---|---|---|
-| 0 — Greenfield technical foundation | Confirm MVP scope, choose platform/framework, define system boundaries, and bootstrap the application repository/build/test baseline | Approved stack and scope; clean app shell builds and automated checks run |
+| 0 — Greenfield technical foundation | Confirm MVP scope, choose platform/framework, define system boundaries, threat model, app protection requirements, and bootstrap repository/build/test baseline | Approved stack, threat model, protection policy, and clean app shell |
 | 1 — Engine and license audit | Reproduce candidate setup, verify truly offline operation, inspect model/data licenses | At least one legally usable POC candidate |
 | 2 — Quran reference foundation | Establish canonical Hafs text and stable surah/ayah/word identifiers | Reference corpus validated and versioned |
 | 3 — Recognition POC | Capture audio locally and compare target passage with recognized output | End-to-end POC with traceable outputs |
@@ -166,26 +166,58 @@ A vendor claim remains **TO VALIDATE** even if copied accurately from a model ca
 | ADR-005 | Use CORRECT / INCORRECT / UNCERTAIN decision states | **PROPOSED** | Reduce false accusations when evidence is inadequate |
 | ADR-006 | App framework, target platforms, and integration architecture | **PENDING** | Select deliberately for offline inference, audio streaming, device coverage, maintainability, and testing |
 | ADR-007 | Production AI engine and model version | **PENDING** | Decide after reproducible benchmark and license audit |
+| ADR-008 | Application protection / integrity / license enforcement | **PENDING** | Select native, store-compliant, layered protection and offline grace policy after threat-model and platform review |
 
 ### ADR change procedure
 
 For a material decision change, record: context, options, decision, status, consequences, evidence links, owner, and date. Update every affected document and the cross-document traceability matrix.
 
-## 11. Lock, Unlock, and Reliability Lock — unresolved product domain
 
-The Lock/Unlock system and Reliability Lock were identified by the Product Owner as part of the intended product concept, but their exact behavior has not yet been documented or approved. They are therefore mandatory discovery items, not implementation assumptions.
+## 11. Application Protection, Integrity, and Lock/Unlock
 
-At minimum, product discovery must establish:
-- **Lock scope:** what is lockable (for example passage/content, learning stage, assessment attempt, feature, account, or another resource).
-- **Lock authority:** whether a lock is triggered by system policy, learner action, teacher/admin action, or a combination.
-- **Lock triggers:** which events and criteria create or maintain a lock.
-- **Unlock conditions:** what evidence, action, role, or policy version permits unlocking.
-- **Reliability Lock semantics:** whether this is an AI-evaluation reliability gate, a learning/content progression lock, a protection against repeated unreliable evaluations, or another distinct mechanism. Do not conflate these concepts without Product Owner confirmation.
-- **State lifecycle:** states, valid transitions, timeout/expiry, retries, manual override, and recovery.
-- **Persistence and audit:** local/offline behavior, policy version, event history, idempotency, and tamper/failure handling.
-- **Learner feedback:** what the learner sees, what action is available, and how to avoid unfair penalties.
+The Product Owner clarified that “application lock” refers to protection and trust controls for the Quran First application itself—not locking Quran lessons or gating AI evaluation because of uncertain recitation.
 
-**Status:** PENDING definition. See [02 — Product Requirements](02-product-requirements.md), [03 — Technical Architecture](03-technical-architecture.md), [04 — AI Research & Benchmark](04-ai-engine-research-benchmark.md), and [06 — Development Roadmap](06-development-testing-release-roadmap.md).
+The product/security domain includes:
+- **App integrity:** assess whether the installed application is authentic and has not been modified.
+- **Anti-tampering / anti-cloning:** raise the cost of unauthorized binary modification, repackaging, and redistribution.
+- **License / entitlement:** determine whether the current installation/user has a valid right to use any protected functionality, if licensing or paid features are part of the business model.
+- **Lock / unlock enforcement:** allow, limit, or deny protected actions based on verified app integrity and entitlement policy.
+- **Recovery:** provide a safe path when checks fail due to network outages, unsupported devices, false positives, reinstall, or store-service disruption.
+
+**Status:** the need for an application-level protection system is acknowledged; exact policy, business model, enforcement severity, and offline grace rules are **PENDING**. No final lock mechanism has been selected.
+
+### Governing security principles
+
+1. A visual overlay is not a security boundary. Use native platform mechanisms and enforce access in application/service boundaries.
+2. Do not use Android `SYSTEM_ALERT_WINDOW` or cross-app overlays as the app-protection mechanism. Any lock UI should be an ordinary in-app screen/dialog.
+3. Do not embed reusable secrets, private signing keys, or master license keys in the app binary.
+4. Treat local obfuscation, checksum checks, root/jailbreak signals, and anti-debug signals as defense-in-depth signals, not proof that an app is secure.
+5. Keep AI inference and learner audio local. Integrity/entitlement verification may exchange app/device attestation and purchase/entitlement metadata with platform services or a minimal verification backend; it must never transmit recitation audio or transcripts.
+6. Separate a failed/unknown integrity check from a confirmed invalid license or confirmed tampered binary. Temporary network failure must not automatically destroy user data or permanently lock legitimate users out.
+7. If the app sells digital functionality/content, apply the relevant store payment rules (Google Play Billing / Apple In-App Purchase, subject to current program exceptions).
+
+### Platform-aligned direction (proposed, not final)
+
+- **Android / Google Play:** Play App Signing, standard Android app hardening, and Play Integrity API for app/account/device integrity signals. Google documents that integrity tokens are verified by the developer's backend; do not treat a client-only verdict as trusted. See [Play Integrity overview](https://developer.android.com/google/play/integrity/overview) and [Play Integrity in Play Console](https://support.google.com/googleplay/android-developer/answer/11395166).
+- **iOS / App Store:** Apple's code-signing/distribution controls and App Attest / DeviceCheck where appropriate. App Attest uses a server-validated attestation/assertion flow and is not available on every device; unsupported devices need a documented fallback. See [Establishing app integrity](https://developer.apple.com/documentation/DeviceCheck/establishing-your-app-s-integrity) and [DeviceCheck](https://developer.apple.com/documentation/DeviceCheck).
+- **Shared app layer:** an entitlement/access manager with signed, versioned local entitlement state, secure platform storage, explicit expiry/grace policy, and auditable transitions.
+- **UI:** in-app lock/recovery experience only; it is presentation, not the protection mechanism.
+
+### Critical offline trade-off
+
+Strong platform attestation and central license revocation depend on platform services and/or online server verification. A fully air-gapped app cannot reliably prove to itself that its own binary has not been modified, nor can it receive immediate revocation. The product must explicitly choose between:
+- **offline-first with periodic verification:** one-time/occasional online validation, signed local entitlement, and a bounded offline grace period; or
+- **never-online operation:** weaker best-effort local anti-tampering, no dependable central revocation, and no claim of strong app authenticity.
+
+This choice does not change the confirmed rule that AI inference and recitation audio remain local.
+
+### Store acceptance considerations
+
+The use of official platform integrity APIs is a normal security design direction, but it does not guarantee store approval. Final acceptance depends on complete app behavior, permissions, privacy disclosures, payment flow, SDK behavior, and current policies. Apple requires public APIs used for their intended purposes and restricts downloaded code that changes app functionality; digital feature unlocks generally fall under its In-App Purchase rules. Google Play similarly requires Play Billing for digital goods/features unless an exception applies. Review current policies during implementation:
+- [Apple App Review Guidelines — 2.5 and 3.1](https://developer.apple.com/app-store/review/guidelines/)
+- [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818)
+
+## 12. Open questions / required inputs
 
 ## 12. Open questions / required inputs
 
@@ -197,7 +229,10 @@ At minimum, product discovery must establish:
 5. Approve or revise provisional quality targets after first benchmark.
 6. Determine whether Quran First assesses only memorization accuracy initially or includes a separately validated tajweed module.
 7. Confirm exact reward rules, limits, and anti-duplication behavior.
-8. Define the intended Lock/Unlock and Reliability Lock behavior, including what is locked, triggers, unlock criteria, override authority, and failure/recovery rules.
+8. Define the app protection threat model: casual copying, repackaging, modified APK/IPA, license sharing, rooted/jailbroken devices, or unauthorized premium access.
+9. Decide whether Quran First is free, paid upfront, subscription-based, or has paid digital features; this determines compliant store billing and entitlement handling.
+10. Decide the permitted online verification cadence and offline grace period for app integrity/license checks, without sending audio or AI inference to cloud.
+11. Approve the app lock response policy: warn, limit protected functions, block only sensitive actions, or lock the app after confirmed evidence; define false-positive recovery.
 8. Approve the canonical Quran text source and redistribution conditions.
 
 ## 13. Cross-document navigation
