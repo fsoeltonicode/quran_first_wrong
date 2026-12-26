@@ -52,6 +52,12 @@ flowchart TD
 | Reward Service | Compute eligibility and issue idempotently | No duplicate rewards |
 | Local Persistence | Sessions, outcomes, progress, model/reference versions | Local-first |
 | Diagnostics | Non-content operational diagnostics | Must not log raw audio or Quran content tied to identity without approval |
+| Focus Policy Repository | Selected apps/sites, task gate, quota mode, and policy version | Only user-selected targets; minimum app-usage data |
+| Task Completion Adapter | Accepts a verified Quran task-completion event | Idempotent; no UI-only unlock bypass |
+| Unlock Grant Service | Creates finite temporary access after task completion | One grant per task/session/policy |
+| Usage Quota Ledger | Tracks granted/consumed usage and relock state | Persistent; recover after process death/reboot |
+| Platform App Blocking Adapter | Applies/removes restrictions using OS-supported APIs | Platform capability and reliability differ |
+| Enforcement Health Monitor | Detects revoked permission/authorization and state drift | Never report LOCKED if enforcement is inactive |
 
 ## 5. AI engine adapter contract
 
@@ -226,60 +232,115 @@ Earlier planning mentioned Android 10 / ARM64 / 4 GB RAM as a possible minimum t
 | Network unavailable | Local assessment continues after assets installed |
 
 
-## 12. Application integrity and app-level lock architecture
 
-This section concerns protection of the Quran First application itself. It does not concern recitation correctness or locking Quran learning content.
+## 12. Distraction App Blocking and Task-Based Unlock Architecture
 
-### Proposed layered architecture
+This subsystem restricts selected distracting apps (for example Instagram) until the learner completes a Quran task. Verified completion grants a finite usage allowance; when consumed, the platform restriction is applied again.
 
-1. **Build and signing trust**
-   - Android: Play App Signing and release signing discipline.
-   - iOS: Apple code signing, provisioning, and App Store distribution controls.
-   - Keep private signing keys outside the repository and build artifacts.
-2. **Static hardening**
-   - Remove debug symbols and unnecessary components from release builds.
-   - Use platform-supported shrinking/obfuscation where appropriate, without hiding undocumented behavior or interfering with App Review.
-   - Do not embed reusable private keys, master passwords, or license secrets in the client.
-   - Verify model/reference asset checksums to detect accidental or malicious corruption; checksum alone is not proof of authentic app execution.
-3. **Platform integrity**
-   - Android: evaluate Play Integrity API for app, account/license, and device integrity signals. Google's documented flow sends an encrypted token to the developer backend for verification.
-   - iOS: evaluate App Attest/DeviceCheck; server validates attestation/assertions. App Attest is not supported on every device, so fallback behavior must be designed.
-4. **Entitlement and activation**
-   - Integrate store purchase/entitlement APIs if paid digital access is part of the approved business model.
-   - Maintain a signed, versioned entitlement snapshot for local offline use, stored using platform-protected storage.
-   - Define device limits, renewal/revocation, restore purchase, account recovery, expiry, and grace period.
-5. **Access enforcement**
-   - Apply lock decisions in the application/service/domain layer for protected capabilities.
-   - Render a normal in-app lock/recovery screen. Do not treat an overlay as protection.
-   - Distinguish confirmed invalid/tampered state from unknown, unsupported, or temporary network failure.
+### 12.1 Components
 
-### Suggested state categories (illustrative; policy pending)
+- **Focus Policy Repository:** selected app/site tokens or package identifiers, lock policy, quota mode, pooled/per-app quota choice, and policy version.
+- **Task Completion Adapter:** receives a verified completion event from the Quran learning flow.
+- **Unlock Grant Service:** creates one unique grant per completed task and issues the configured quota.
+- **Usage Quota Ledger:** tracks remaining/consumed usage and persists across process death/reboot.
+- **Platform App Blocking Adapter:** translates focus policy into the platform's supported enforcement controls.
+- **Enforcement Health Monitor:** checks required permissions/authorizations and reconciles intended state with platform state.
+- **Block Screen / Shield UI:** explains that a target app is restricted and what task unlocks it; UI is not itself the enforcement mechanism.
 
-- `ACTIVE`: official build and entitlement accepted.
-- `OFFLINE_GRACE`: last verified entitlement remains valid under approved offline grace policy.
-- `LIMITED`: integrity/entitlement cannot currently be confirmed; only approved local/free capabilities remain available.
-- `LOCKED`: confirmed policy violation or invalid/revoked entitlement; protected operations denied.
-- `RECOVERY_REQUIRED`: user needs official reinstall/update, restore purchase, sign-in, or support.
+### 12.2 Logical flow
 
-These are conceptual categories, not approved final states. Transition rules, expiry, and whether a no-account/free build needs entitlement checks remain **PENDING**.
+```mermaid
+flowchart TD
+  Policy[Selected distraction apps + quota policy] --> Guard[Platform app-blocking adapter]
+  Guard --> Locked[Target apps locked]
+  Task[Quran task] --> Verify[Task completion verifier]
+  Verify --> Grant[Idempotent unlock grant]
+  Grant --> Unlock[Temporarily remove restriction]
+  Unlock --> Usage[Track target-app active usage]
+  Usage -->|Quota remains| Unlock
+  Usage -->|Quota reaches zero| Relock[Reapply platform restriction]
+  Relock --> Locked
+  Health[Permission / authorization monitor] --> Guard
+  Health --> Degraded[ENFORCEMENT_DEGRADED]
+```
 
-### Offline and privacy boundary
+### 12.3 States and local data model
 
-AI inference, model execution, and recitation audio remain local. Platform integrity checks may contact platform services and a minimal verification backend; only attestation tokens and required metadata should be sent. No audio or recitation transcript may be sent as part of an integrity or license check.
+Conceptual states:
+- LOCKED
+- TASK_IN_PROGRESS
+- UNLOCK_GRANTED
+- TEMPORARY_ACCESS_ACTIVE
+- QUOTA_EXHAUSTED
+- ENFORCEMENT_DEGRADED
 
-A purely offline client cannot strongly prove its own binary authenticity or receive immediate remote revocation. The Product Owner must choose a periodic-verification model with cached signed entitlement/grace, or accept weaker local-only protection for never-online operation. See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.md).
+Proposed local entities:
 
-### Overlay decision
+| Entity | Key fields | Purpose |
+|---|---|---|
+| focus_policy | policy_id, selected_targets, quota_mode, quota_ms, scope_mode, enabled, version | Defines targets and usage allowance |
+| focus_cycle | cycle_id, policy_id, required_task_id, state, created_at, updated_at | Tracks one task-to-access cycle |
+| unlock_grant | grant_id, cycle_id, task_completion_id, granted_quota_ms, created_at, policy_version | Idempotent proof of temporary access |
+| usage_segment | segment_id, grant_id, target_id, start_elapsed, end_elapsed, consumed_ms, source | Tracks foreground use where supported |
+| enforcement_event | event_id, target_id, action, result, platform, timestamp, reason | Records lock/unlock attempts and outcomes |
+| enforcement_health | platform_authorization, required_permissions, last_verified_at, health_state | Shows whether app blocking can operate |
 
-Do **not** use Android `SYSTEM_ALERT_WINDOW` or cross-app overlays to lock Quran First. Android describes this as a high-impact permission that very few apps should use; it requires explicit user grant. Apple's general app model does not provide a generic third-party cross-app overlay mechanism. A normal in-app modal/screen is acceptable for communication, but the actual enforcement belongs in the access-control layer.
+Constraints:
+- unique unlock grant per task completion and policy/cycle;
+- no negative remaining quota;
+- quota cannot exceed the configured grant;
+- transitions and usage accounting must be transactional/idempotent;
+- record platform and OS version for diagnostics;
+- do not collect/store unrelated app usage if only selected targets are required.
 
-### Platform and store references
+### 12.4 Quota semantics
 
-- [Google Play Integrity overview](https://developer.android.com/google/play/integrity/overview)
-- [Google Play Integrity Play Console guidance](https://support.google.com/googleplay/android-developer/answer/11395166)
-- [Apple App Attest](https://developer.apple.com/documentation/DeviceCheck/establishing-your-app-s-integrity)
-- [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
-- [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818)
+Two modes must be distinguished:
+- **Foreground active-use quota:** count only while a selected app is frontmost/active; preferred proposal, pending confirmation.
+- **Elapsed-time window:** expire after a duration from task completion, regardless of actual usage.
+
+Use the OS usage monitor where available. For custom duration accounting, use monotonic elapsed time and persist enough data to recover after reboot. Wall-clock changes must not add quota.
+
+### 12.5 Platform adapters
+
+**iOS**
+- Request FamilyControls authorization for an individual or a family setup as the selected product mode requires.
+- Use FamilyActivityPicker for privacy-preserving selection of apps/sites.
+- Apply restrictions through ManagedSettings shield settings.
+- Use DeviceActivityCenter and DeviceActivityEvent to count actual foreground usage and receive the threshold callback in a DeviceActivityMonitor extension.
+- At quota threshold, the extension reapplies the shield even when the main Quran First app is not running.
+- Obtain Apple's Family Controls distribution entitlement for the app and relevant extensions before App Store release.
+- Individual authorization can be revoked by the device owner; do not claim the control is impossible to bypass.
+
+**Android personal device**
+- UsageStatsManager can read usage events/statistics with user-granted Usage Access; it observes usage but does not itself suspend a target package.
+- A POC may evaluate a narrowly scoped AccessibilityService for foreground-app event detection and a blocking surface. This sensitive Play API requires disclosure, affirmative consent, and Play Console declaration; do not set isAccessibilityTool=true unless the app genuinely qualifies as an accessibility tool.
+- A normal consumer app cannot use DevicePolicyManager package suspension unless provisioned as Device Owner/Profile Owner or an authorized delegate.
+- Treat consumer-device blocking as best-effort until tested. Users may revoke permissions, stop/uninstall the service, or use unsupported bypass routes.
+
+**Android managed-device option**
+- DevicePolicyManager setPackagesSuspended can suspend packages at OS level for Device Owner/Profile Owner or an authorized delegate. This is a separate managed-device deployment mode, not the normal consumer app install path.
+
+### 12.6 Enforcement reliability and failure behavior
+
+- Persist desired lock state and reconcile it after process restart, boot, and permission/authorization changes.
+- If permission is revoked, move to ENFORCEMENT_DEGRADED and clearly notify the learner; do not claim targets remain locked.
+- At quota exhaustion, reapply restrictions while the target app is foreground where the OS supports it; measure actual relock delay.
+- Do not count unrelated apps unless the chosen quota mode explicitly uses elapsed time.
+- Define whether browser/web versions, clones, profiles, and secondary devices are within supported scope.
+- iOS DeviceActivity threshold enforcement must not depend on the main app remaining in the foreground. Android behavior must be proven on every target OS/device tier.
+- Quran AI inference and learner audio remain local. App-usage monitoring is a separate sensitive-data domain and must be minimized and disclosed.
+
+### 12.7 Platform references
+
+- [Android UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager)
+- [Android AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491)
+- [Android DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager)
+- [Apple FamilyControls AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter)
+- [Apple FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker)
+- [Apple ManagedSettings ShieldSettings](https://developer.apple.com/documentation/managedsettings/shieldsettings)
+- [Apple DeviceActivity threshold](https://developer.apple.com/documentation/deviceactivity/deviceactivityevent/threshold)
+- [Apple Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement)
 
 ## 13. Security and privacy architecture
 
