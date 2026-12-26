@@ -64,7 +64,7 @@ The initial capability focuses on memorization correctness and word sequence, no
 - Feedback and retry.
 - Local practice history and progress.
 - Reward eligibility governed by deterministic rules and idempotent persistence.
-- Distraction App Blocking: selected apps remain restricted until task completion; a bounded usage quota is granted; targets are automatically re-locked when the quota is consumed.
+- Distraction App Blocking: selected apps remain restricted until a Quran task qualifies; a fixed 30-minute elapsed-time window starts after successful platform unlock; targets are automatically re-restricted at expiry.
 
 Feature details and acceptance criteria are in [02 — Product Requirements](02-product-requirements.md).
 
@@ -239,14 +239,14 @@ On iOS, FamilyControls provides individual authorization, FamilyActivityPicker s
 
 ### Non-negotiable behavior and tests
 
-- The blocker must use platform-supported controls, not merely a dismissible overlay.
+- The blocker surface must be paired with target-app detection, task routing, and enforcement-health checks; an overlay by itself is not proof that the target remains restricted.
 - Only a qualified task creates one unlock grant; retries/callbacks cannot duplicate grants.
 - The fixed 30-minute expiry persists across app process death and device restart.
 - At expiry, the restriction is reapplied even if the target remains foreground, where the platform supports it.
 - The app must test launches from launcher, recents, notification, deep link, and browser/website alternatives in the declared scope.
 - Test permission revocation, app force-stop, reboot, screen off/on, OEM battery management, and OS updates.
 - Define a relock latency target per platform only after POC testing.
-- Report enforcement pass rate, missed blocks/unlocks, false blocks, quota-accounting error, and relock latency.
+- Report enforcement pass rate, missed blocks/unlocks, false blocks, unlock-window accounting errors, and relock latency.
 - Do not claim 100% unbypassable enforcement on ordinary Android personal devices until proven and policy-approved.
 
 ## 12. Open questions / required inputs
