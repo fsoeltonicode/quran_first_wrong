@@ -77,9 +77,9 @@ The initial product is for adults practicing self-discipline on their own person
    - **INCORRECT** — the assigned Quran content is recognized but one or more specific deviations are sufficiently supported and localized; show a score and feedback.
    - **CONTENT_MISMATCH** — the recited content does not match the assigned passage (for example, unrelated speech, a song, or another passage); it is never task-qualified.
    - **UNCERTAIN** — audio quality, alignment, or model evidence is insufficient; do not guess.
-9. App displays the score/evidence and offers an appropriate action: retry or end the session.
-10. Ending the session records the result but does not override task qualification and does not by itself unlock selected apps.
-11. App stores the result locally and evaluates task/reward eligibility separately.
+9. App displays the score/evidence and offers an appropriate action: retry the assigned passage or finish the session with the current result.
+10. Finishing a session after an imperfect but sufficiently verified recitation may qualify the task; the user's choice alone is never sufficient. The assigned-passage match and minimum content-coverage policy must still pass.
+11. App stores the result, user action, and separate task-qualification decision locally; reward eligibility is evaluated independently.
 
 The evaluation engine must not infer a missing word solely because an audio segment is silent or low quality. Sound detection alone is not Quran-content verification. Off-target speech/music must not be treated as a successful recitation.
 
@@ -131,7 +131,7 @@ An error item may contain: stable ayah/word identifier, error type, expected tok
 | State | Meaning | Learner action | Reward |
 |---|---|---|---|
 | CORRECT | All required target tokens/order satisfy approved policy with sufficient evidence | Continue or finish | Eligible, subject to reward policy |
-| INCORRECT | Assigned Quran content is identified, but one or more validated word/sequence errors are sufficiently supported | Review score/highlighted location; retry or end session | Not eligible for unlock under the initial policy |
+| INCORRECT | Assigned Quran content is identified, but one or more validated word/sequence errors are sufficiently supported | Review score/highlighted location; retry or finish session | May qualify for unlock only after user chooses to finish AND the separate match/coverage gate passes |
 | CONTENT_MISMATCH | Recitation does not match the assigned passage or is unrelated content | Retry with the assigned passage or end session | Not eligible for unlock |
 | UNCERTAIN | Audio unusable, alignment weak, conflict, or evidence below threshold | Retry / record again | No penalty; no reward; not eligible for unlock |
 
@@ -139,12 +139,13 @@ A correct classification threshold and an incorrect classification threshold mus
 
 ### Task qualification and session exit
 
-- TASK_QUALIFIED is a separate business decision derived from evaluation evidence and a versioned completion policy; it is not the same field as a screen/button action.
-- A task can qualify only when the evaluator verifies assigned-passage identity, sufficient target coverage, and required word/sequence criteria under calibrated thresholds.
-- CONTENT_MISMATCH and UNCERTAIN are never task-qualified and never grant an app unlock.
-- Under the initial conservative policy, INCORRECT is not qualified for unlock. The learner may retry or choose **End session**; ending an unsuccessful session records ABANDONED and does not grant access.
-- Scores and feedback may still be shown for unsuccessful attempts. A user choice cannot change the evaluator outcome or bypass the qualification policy.
-- The exact numeric scoring scale and thresholds remain **TO VALIDATE** using the frozen AI benchmark and Product Owner approval.
+- TASK_QUALIFIED is a separate business decision derived from evaluation evidence, the learner's explicit session choice, and a versioned completion policy; it is not the same field as a screen/button action.
+- For both CORRECT and INCORRECT outcomes, the evaluator must first establish that the content corresponds to the assigned passage and passes a minimum target-coverage/identity gate. Word/sequence errors still affect the score and feedback.
+- After reviewing the score, the learner may choose **Retry** or **Finish session**. Retry keeps the task open and grants no unlock. Finish may qualify an imperfect (INCORRECT) attempt only when assigned-passage identity and minimum coverage/sequence evidence pass the approved completion policy.
+- The Finish action alone must never qualify a task. It cannot waive passage identity or minimum coverage requirements.
+- CONTENT_MISMATCH and UNCERTAIN are never task-qualified and never grant an app unlock because the system cannot sufficiently verify that the assigned content was recited.
+- If the learner finishes an attempt that fails the match/coverage gate, record it as not qualified/ABANDONED and do not unlock selected apps.
+- The exact numeric scoring scale, passage-identity threshold, minimum coverage, and sequence criteria remain **TO VALIDATE** using the frozen AI benchmark and Product Owner approval.
 
 ## 9. Reward requirements
 
@@ -223,8 +224,9 @@ A qualified Quran task may request temporary access. Once the platform confirms 
 4. Quran First detects the target-app foreground/launch transition as early as Android permits, displays the blocker, and routes the user into its task activity where system rules allow.
 5. Learner performs the assigned Quran recitation.
 6. The local AI evaluator verifies target-passage identity, word content/order, coverage, and evidence quality; it generates a score and outcome.
-7. Learner may retry or end the session. Ending a session is not task qualification.
-8. Only a task accepted by the versioned completion policy emits one idempotent TaskQualified event.
+7. Learner reviews the score and may retry or finish the session. Finishing is a user choice, not an automatic qualification.
+8. The task-qualification policy combines the learner's Finish action with verified assigned-passage identity and minimum target coverage/sequence evidence. A sufficiently matched but imperfect recitation may qualify; unrelated or unverified content cannot.
+9. Only a qualifying finished task emits one idempotent TaskQualified event.
 9. The Focus Controller requests platform unlock. The 30-minute clock starts only after platform confirmation of successful unlock.
 10. At the fixed deadline, the Focus Controller reapplies the restriction and returns to LOCKED.
 
@@ -236,7 +238,7 @@ The system must verify **what was recited**, not merely that sound was detected.
 - Required word coverage and order must satisfy the approved, calibrated completion policy.
 - Unrelated speech, songs, silence, or a different passage must produce CONTENT_MISMATCH or UNCERTAIN, never a qualified task.
 - CONTENT_MISMATCH and UNCERTAIN cannot unlock selected apps.
-- Under the initial conservative policy, INCORRECT is not qualified for unlock. The user can retry or end the session; an unsuccessful end is recorded as ABANDONED and does not unlock apps.
+- An INCORRECT attempt may qualify only when the user chooses Finish and the assigned-passage identity/minimum-coverage gate passes. If the learner chooses Retry, or the match/coverage gate fails, no unlock is granted.
 - The UI may display a score and explain errors even when the task is not qualified. The user cannot override the evaluator by pressing an end/finish button.
 - Exact score scale, passage-identity threshold, minimum coverage, and acceptance threshold for passages with errors remain **TO VALIDATE** through benchmark and Product Owner approval.
 
@@ -246,7 +248,7 @@ The system must verify **what was recited**, not merely that sound was detected.
 |---|---|---|
 | AB-01 | User can select app targets | Selection survives restart and uses platform-supported identifiers/tokens |
 | AB-02 | Selected targets are restricted until a task qualifies | Launch attempts from supported entry points show the blocker / task route where the OS permits |
-| AB-03 | Only a qualified task requests unlock | CONTENT_MISMATCH, UNCERTAIN, INCORRECT, and ABANDONED do not produce an unlock grant under the initial policy |
+| AB-03 | Only a qualified finished task requests unlock | CONTENT_MISMATCH and UNCERTAIN never qualify; INCORRECT requires an explicit Finish action plus verified passage match and minimum coverage; Retry never unlocks |
 | AB-04 | Unlock deadline is visible | Persisted expiry timestamp/countdown is shown; no foreground-use counter is used |
 | AB-05 | Fixed deadline runs continuously | Countdown runs from successful platform unlock, even when target apps are unused or never opened |
 | AB-06 | Expiry re-locks targets | Restriction is reapplied automatically; measure latency while target remains foreground where supported |
@@ -274,9 +276,9 @@ A fully offline device has no continuously trusted external time source across r
 
 ### Initial state model
 
-LOCKED -> TASK_IN_PROGRESS -> EVALUATED -> (TASK_QUALIFIED | NEEDS_RETRY | CONTENT_MISMATCH | UNCERTAIN | ABANDONED).
+LOCKED -> TASK_IN_PROGRESS -> EVALUATED -> (CORRECT | INCORRECT | CONTENT_MISMATCH | UNCERTAIN) -> (RETRY | FINISH) -> TASK_QUALIFIED or NOT_QUALIFIED.
 
-Only TASK_QUALIFIED may proceed to UNLOCK_REQUESTED -> TEMPORARY_ACCESS_ACTIVE -> UNLOCK_WINDOW_EXPIRED -> LOCKED.
+Only FINISH + a passing assigned-passage identity/minimum-coverage gate may produce TASK_QUALIFIED, which can proceed to UNLOCK_REQUESTED -> TEMPORARY_ACCESS_ACTIVE -> UNLOCK_WINDOW_EXPIRED -> LOCKED. CONTENT_MISMATCH, UNCERTAIN, RETRY, or a failed identity/coverage gate cannot unlock.
 
 Any enforcement state may enter ENFORCEMENT_DEGRADED if a required permission is revoked, the service stops, or platform enforcement fails. The UI must never display confirmed LOCKED when the OS is no longer enforcing the restriction.
 
