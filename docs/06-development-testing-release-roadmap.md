@@ -1,13 +1,13 @@
 # 06 — Development, Testing & Release Roadmap
 
 - Document ID: QF-RM-001
-- Status: **INITIAL DELIVERY PLAN — sequence subject to source audit**
+- Status: **INITIAL GREENFIELD DELIVERY PLAN — stack and MVP approval pending**
 - Version: 0.1.0
 - Authority: Subordinate to [01 — Master Development Plan](01-master-development-plan.md)
 
 ## 1. Purpose
 
-Turn the product requirements and architecture into sequenced engineering work with explicit deliverables, dependencies, and exit gates. Dates and staffing are intentionally not estimated because team capacity and the actual application source have not been provided.
+Turn the product requirements and architecture into sequenced engineering work with explicit deliverables, dependencies, and exit gates. Quran First application source code has not yet been created, so the plan begins with product/technical decisions and a clean application bootstrap. Dates and staffing are intentionally not estimated because team capacity and platform choices have not been provided.
 
 ## 2. Delivery principles
 
@@ -21,24 +21,28 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 ## 3. Phase plan
 
-### Phase 0 — Repository and product audit
+### Phase 0 — Greenfield product and technical foundation
 
 **Tasks**
-- Confirm the correct application repository and branch.
-- Inspect source tree, framework, dependencies, build configuration, navigation, state management, storage, API clients, audio code, tests, CI, and release setup.
-- Inventory implemented screens/features against [02 — PRD](02-product-requirements.md).
-- Identify any existing network/audio paths and third-party SDKs.
-- Record technical debt, secrets exposure risks, and license notices.
+- Confirm the first MVP scope and priority workflows in [02 — PRD](02-product-requirements.md).
+- Select target platforms and minimum supported OS/device tiers.
+- Compare and select the application framework/runtime using offline AI integration, audio streaming, native SDK interoperability, local storage, testability, maintainability, and team capability.
+- Decide whether any backend is needed for non-audio/non-inference functions; do not introduce cloud inference or audio upload.
+- Decide model/reference asset packaging and update strategy within the offline requirement.
+- Define repository layout, build system, dependency policy, CI, lint/format, and automated test foundation.
+- Bootstrap the application codebase with a minimal buildable app shell and a typed boundary for future AI-engine integration.
 
 **Deliverables**
-- Source inventory and architecture map.
-- Feature gap matrix.
-- Build/test baseline.
-- Open questions and confirmed framework decision.
+- Approved platform/framework decision (ADR-006).
+- MVP scope and target-device matrix.
+- Initial system boundary and deployment/asset strategy.
+- Greenfield application scaffold and reproducible build.
+- CI, lint/format, and test baseline.
 
 **Exit gate**
-- App stack and code state are evidenced, not assumed.
-- No conflicting offline/audio behavior remains undocumented.
+- Product Owner approves platform/framework and MVP boundaries.
+- A clean checkout builds successfully and automated checks run.
+- The app shell can start without a cloud service; architecture preserves local-only inference and audio.
 
 ### Phase 1 — AI engine and license audit
 
@@ -126,7 +130,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 ### Phase 5 — Product integration
 
 **Tasks**
-- Integrate selected engine into the verified app framework.
+- Integrate selected engine into the approved application framework and bootstrapped codebase.
 - Implement passage selection and result UI.
 - Integrate reference repository, local session lifecycle, and error presentation.
 - Implement retry and recovery.
@@ -206,7 +210,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 ```mermaid
 flowchart TD
-  P0[Phase 0: Source audit] --> P1[Phase 1: Engine/license audit]
+  P0[Phase 0: Greenfield foundation] --> P1[Phase 1: Engine/license audit]
   P0 --> P2[Phase 2: Quran reference]
   P1 --> P3[Phase 3: Recognition POC]
   P2 --> P3
@@ -290,7 +294,7 @@ A feature is done only when:
 
 ## 10. Release checklist
 
-- [ ] Actual app framework and supported devices confirmed.
+- [ ] Application framework and supported devices approved.
 - [ ] Production engine and model version approved.
 - [ ] Engine, weights, and data licenses reviewed.
 - [ ] Quran reference source, edition, and version approved.
@@ -316,4 +320,4 @@ Record each work item with:
 - acceptance criteria;
 - decision or blocker.
 
-Do not assign delivery dates until team capacity and actual app baseline are known.
+Do not assign delivery dates until team capacity, target platforms, and the approved technology stack are known.
