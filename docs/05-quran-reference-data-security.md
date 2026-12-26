@@ -100,7 +100,7 @@ The app should complete a recitation assessment in airplane mode. Model installa
 | Profile identifier | Personal data | Minimize; local pseudonymous ID if account not required |
 | Model/reference manifests | Non-user technical metadata | Verify checksum and source |
 | Operational metrics | Technical diagnostics | No audio/transcript/identity payload |
-| App integrity / entitlement state | Security and license metadata | Store minimum required signals; protect local entitlement state; exact retention and server metadata are pending policy approval |
+| Selected app/site identifiers | Sensitive app-usage/control data | Store only user-selected targets/tokens and required usage totals; do not collect unrelated app history by default |
 
 Exact retention periods, local export, account deletion, and backup behavior are **PENDING** product/privacy approval.
 
@@ -118,94 +118,50 @@ Exact retention periods, local export, account deletion, and backup behavior are
 - Provide a user-visible privacy explanation and consent flow.
 
 
-## 10. Application protection, integrity, licensing, and store compliance
 
-This section concerns protecting the Quran First app binary and controlling legitimate app/feature access—not locking Quran lessons and not evaluating Quran recitation.
+## 10. Distraction App Blocking: Privacy, Permissions, and Platform Constraints
 
-### 10.1 Threat model to approve
+The Quran First lock feature monitors and restricts user-selected apps/sites until a Quran task is completed, grants a temporary usage quota, and re-locks when the quota is consumed. It is not binary anti-tampering or app licensing.
 
-- Modified or repackaged APK/IPA.
-- App cloned or redistributed outside approved channels.
-- Unauthorized premium feature access or license sharing (only if monetization/licensing exists).
-- Compromised/rooted/jailbroken devices and emulators.
-- Runtime instrumentation, debugging, hooking, or patching.
-- False positives caused by unsupported devices, OS updates, platform outages, or network loss.
+### Data minimization and disclosure
 
-The actual attacker profile and acceptable enforcement impact are **PENDING**.
+- Ask the user to select the specific apps/sites to restrict.
+- Collect only identifiers/tokens and foreground usage needed to enforce those rules.
+- Do not collect a full installed-app inventory or unrelated app history unless separately justified and approved by platform policy.
+- Disclose exactly what app-usage information is accessed, why the permission is needed, how it is processed, and whether it is stored/shared.
+- Keep task completion, quota ledger, and app-usage state local by default.
+- Never send app-usage data, Quran transcripts, or recitation audio to an AI/cloud service.
+- Provide a clear way to disable the feature and explain that revoking required platform permissions makes enforcement inactive.
 
-### 10.2 Recommended defense-in-depth
+### Android permission and Play policy
 
-| Layer | Android direction | iOS direction | Limitation |
-|---|---|---|---|
-| Distribution/signing | Play App Signing and verified release signing | Apple code signing and App Store distribution | Protects signing/distribution chain, not every runtime attack |
-| Binary hardening | R8 shrink/obfuscation, symbol stripping, dependency hygiene | Release build hardening and symbol control | Raises reverse-engineering cost; not a guarantee |
-| Integrity attestation | Play Integrity API | App Attest / DeviceCheck | Platform/server signals; availability and verification flow differ |
-| Entitlement | Play Billing / purchase validation if digital goods are sold | StoreKit / In-App Purchase if digital goods are sold | Depends on approved business model and store rules |
-| Local state | Android Keystore-protected keys | Keychain/Secure Enclave-backed keys where available | Protects local secrets/keys; does not make a fully compromised OS trustworthy |
-| Enforcement | App-level access guard and in-app recovery UI | App-level access guard and in-app recovery UI | Client-only enforcement can be patched |
+- UsageStatsManager requires user-granted Usage Access and exposes app usage events/statistics; it does not itself block another app.
+- A foreground blocking implementation may require a narrowly scoped AccessibilityService or another platform-permitted mechanism. If AccessibilityService is used, non-accessibility apps must complete the Play declaration, show a prominent in-app disclosure, and obtain affirmative consent. Do not claim isAccessibilityTool=true unless the app's primary purpose is accessibility for people with disabilities.
+- Google Play restricts Accessibility API usage. The policy allows narrow, deterministic rule-based automation but prohibits certain autonomous actions and prohibits use to prevent users disabling/uninstalling the service except for authorized parental-control or enterprise scenarios.
+- DevicePolicyManager package suspension is limited to Device Owner/Profile Owner or authorized delegated management, not a regular consumer install.
 
-Do not store a reusable signing key, shared master license, or authoritative entitlement secret in the application package. Any server-issued local entitlement should be cryptographically signed, versioned, time-bounded under an approved grace policy, and verified locally using a public key embedded in the app. Never embed the corresponding private signing key.
+References: [UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager), [AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491), [current Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/18977446), [DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager).
 
-### 10.3 Android: Google Play
+### iOS Screen Time APIs and distribution
 
-The Play Integrity API can provide app, account/license, and device integrity verdicts. Google documents that the encrypted response is forwarded to the developer's backend for verification and action. It is designed as one layer in an anti-abuse strategy, not a complete security solution. See:
-- [Play Integrity overview](https://developer.android.com/google/play/integrity/overview)
-- [Use Play Integrity to detect risky interactions](https://support.google.com/googleplay/android-developer/answer/11395166)
+- FamilyControls authorization can be requested for an individual or a child/guardian arrangement.
+- FamilyActivityPicker lets the user select apps, categories, and websites using privacy-preserving opaque tokens.
+- ManagedSettings applies OS-managed shields to selected targets.
+- DeviceActivity monitors actual app/site foreground use and triggers an extension callback when the configured threshold is exceeded; the extension can reapply the shield even when the main app is not running.
+- Before App Store distribution, request Apple's Family Controls distribution entitlement for the app and relevant Screen Time extensions.
+- Individual self-authorization is user-approved but can be revoked by the device owner; do not promise unbreakable enforcement.
 
-For Quran First:
-- request checks at appropriate moments rather than on every screen render;
-- verify integrity tokens on a controlled backend;
-- never send recitation audio or transcript in integrity requests;
-- avoid permanent lockout based only on a single weak/unknown device signal;
-- decide how sideloaded builds behave separately from official Play builds;
-- use Google Play Billing for digital in-app features/content unless a current documented exception applies: [Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818).
+References: [FamilyControls AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings shield](https://developer.apple.com/documentation/managedsettings/shieldsettings), [DeviceActivity event threshold](https://developer.apple.com/documentation/deviceactivity/deviceactivityevent/threshold), [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
 
-### 10.4 iOS: Apple App Store
+### Reliability and retention
 
-Apple App Attest provides a way for an app instance to attest its validity using a device-generated cryptographic key and Apple-backed attestation; the server validates assertions. Apple notes that not all devices support App Attest, so unsupported cases need graceful fallback. See:
-- [Establishing app integrity](https://developer.apple.com/documentation/DeviceCheck/establishing-your-app-s-integrity)
-- [DeviceCheck](https://developer.apple.com/documentation/DeviceCheck)
+Persist the lock policy, task-completion grant, quota, consumed usage, and enforcement state so they can be reconciled after app termination/reboot. Store policy version and platform/OS version for diagnostics. Use OS-reported foreground activity or monotonic duration accounting so changing the wall clock cannot add usage quota.
 
-For Quran First:
-- use public Apple APIs for their intended purposes;
-- do not attempt to bypass code signing or platform controls;
-- do not hide undocumented functionality from review;
-- review downloaded model/asset behavior against current bundle/code rules before implementation;
-- use In-App Purchase for digital feature/content unlock where required by guideline 3.1.1;
-- provide a graceful App Attest unsupported-device path.
+If permissions/authorization are revoked or enforcement is unavailable, the app must show ENFORCEMENT_DEGRADED, not falsely claim the selected app is locked. Exact local retention, backup, and deletion rules remain subject to privacy approval.
 
-Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
+### Store acceptance caveat
 
-### 10.5 Overlay and permission decision
-
-Do not use Android `SYSTEM_ALERT_WINDOW`, Accessibility Service, Device Admin, VPN, or cross-app overlay as the general app-lock mechanism. Android documents `SYSTEM_ALERT_WINDOW` as a high-impact permission that very few apps should use and that requires explicit user approval. See [Android permission reference](https://developer.android.com/reference/android/Manifest.permission). Accessibility APIs are separately restricted by Play policy and must not be repurposed for anti-piracy. See [AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491).
-
-Use a normal in-app lock/recovery screen for the user experience; enforce the decision in the app's access-control/service layer.
-
-### 10.6 Offline behavior and reliability
-
-The product's offline AI requirement remains unchanged: inference and audio stay on device. Platform app attestation and store purchase validation may require internet and platform services. These checks can be separated from AI processing.
-
-The Product Owner must decide:
-- whether first activation requires internet;
-- how often app integrity/entitlement is refreshed;
-- how long a previously verified entitlement works offline;
-- what local/free functionality remains available during a temporary outage;
-- whether sideloaded distribution is supported;
-- what happens when a user restores a purchase or changes device.
-
-A network timeout, platform outage, or unsupported attestation must not automatically be treated as confirmed tampering. A never-online client can only provide best-effort local hardening; it cannot reliably receive remote revocation or strongly prove its own binary integrity.
-
-### 10.7 Store acceptance caveat
-
-Using official platform security APIs is a store-aligned implementation direction, not a guarantee of approval. The complete app, permissions, data practices, billing, SDKs, and user experience are reviewed.
-
-Apple's guidelines require public APIs to be used for their intended purposes, restrict downloading/executing code that changes app functionality, prohibit hidden/undocumented features, and specify in-app purchase requirements for digital unlocks. Google Play's policy similarly restricts digital goods/feature payments to Play Billing unless an exception applies and requires accurate privacy/data disclosures.
-
-Relevant official policies:
-- [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
-- [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818)
-- [Google Play User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311)
+Google Play and Apple App Store approval cannot be guaranteed by selecting an API. The app must pass current policy review, accurately declare restricted APIs/data use, obtain required entitlements, and demonstrate that app blocking is a core and transparent user-benefit feature. Re-check policies at submission time.
 
 ## 11. Offline compliance verification
 
