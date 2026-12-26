@@ -59,7 +59,7 @@ The initial capability focuses on memorization correctness and word sequence, no
 - On-device audio capture and quality checks.
 - On-device recognition/alignment using a Quran-oriented engine.
 - Reference matching at ayah and word level where the engine supports it.
-- Classification into correct, incorrect, or uncertain.
+- Classification into correct, incorrect, content-mismatch, or uncertain, followed by a separate task-qualification decision.
 - Error categories: omission, substitution, insertion, repetition, and sequence deviation.
 - Feedback and retry.
 - Local practice history and progress.
@@ -133,7 +133,7 @@ The logical flow is:
 4. Audio Quality checks clipping, silence, noise, and insufficient speech.
 5. Local AI Engine performs recognition/streaming inference and exposes recognized units, timestamps, and uncertainty if supported.
 6. Alignment and Evaluation compare the recognized sequence with the selected target.
-7. Decision policy emits CORRECT, INCORRECT, or UNCERTAIN with evidence and location.
+7. Decision policy emits CORRECT, INCORRECT, CONTENT_MISMATCH, or UNCERTAIN with evidence and location; task qualification is derived separately.
 8. Feedback UI explains the result and offers retry/review.
 9. Reward service grants reward only under approved deterministic rules.
 10. Local repository stores results and progress.
