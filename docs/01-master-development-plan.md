@@ -48,7 +48,7 @@ The initial capability focuses on memorization correctness and word sequence, no
 | GP-05 | Product decisions must be traceable and evidence-based | **PROPOSED** | Maintain status labels, benchmarks, and ADRs |
 | GP-06 | Low-quality or ambiguous audio must not be force-classified as incorrect | **PROPOSED** | Use an UNCERTAIN outcome and retry path |
 | GP-07 | Initial audience is adults using Quran First for self-discipline on their own phones | **CONFIRMED** | No child/guardian or managed-device workflow in the first release |
-| GP-08 | Android is the first implementation platform; architecture must leave room for iOS | **CONFIRMED** | Implement Android first and isolate platform-specific app-blocking behavior |
+| GP-08 | Select the first platform only after comparing personal-device app-blocking and local AI feasibility | **PENDING** | Compare Android and iOS before fixing implementation order or framework |
 | GP-09 | Personal-device app blocking is best-effort, not an unbypassable hard lock | **CONFIRMED** | Do not require device-owner/MDM provisioning or promise immunity from permission revocation |
 
 ## 4. Scope and release framing
@@ -71,7 +71,7 @@ Feature details and acceptance criteria are in [02 — Product Requirements](02-
 ### Initial audience and platform decisions
 
 - **Audience — CONFIRMED:** adults practicing self-discipline on their own personal phones. Child/guardian, classroom, teacher, and managed-device workflows are not part of the initial release.
-- **Platform order — CONFIRMED:** Android first. Keep core task, evaluation, Quran-reference, and unlock-window contracts platform-neutral so a later iOS implementation can use its own native APIs.
+- **Platform order — PENDING:** Android vs iOS first release has not been selected. Compare app-blocking reliability, local AI integration, distribution requirements, device coverage, and maintenance cost. Keep core task/evaluation contracts platform-neutral while the decision is open.
 - **Android enforcement level — CONFIRMED:** best-effort on an ordinary personal Android device. Do not require device-owner/profile-owner provisioning, MDM, or enterprise enrollment. Clearly disclose that revoking permissions, stopping the service, or using unsupported launch paths can bypass or degrade the restriction.
 
 ### Explicitly deferred / pending
@@ -96,8 +96,8 @@ Items above must not be represented as committed features until the Product Owne
 | Leading POC candidate | Tilawa v6 | **PROPOSED** |
 | Challenger | Golden Quran Tasmee Engine | **PROPOSED** |
 | Research/reference engine | Quran Muaalem | **PROPOSED** |
-| First implementation platform | Android personal devices | **CONFIRMED** |
-| Later platform direction | Prepare platform-neutral core for a future iOS implementation | **CONFIRMED direction / implementation pending** |
+| First implementation platform | Not selected; compare Android and iOS personal devices | **PENDING** |
+| Platform-neutral core | Keep task, Quran reference, evaluation, and unlock-window contracts independent of native APIs | **PROPOSED** |
 | App framework | Not selected; greenfield project | **PENDING selection** |
 | Native integration strategy | Depends on actual app stack and SDK support | **PENDING** |
 | Local database | Local persistence required; technology not selected | **PENDING** |
@@ -178,7 +178,7 @@ A vendor claim remains **TO VALIDATE** even if copied accurately from a model ca
 | ADR-003 | Optimize first for memorization and word order | **CONFIRMED** | Primary product value |
 | ADR-004 | Tilawa v6 leads initial POC; Tasmee is challenger; Muaalem is research reference | **PROPOSED** | Must pass license, device, and benchmark gates |
 | ADR-005 | Use CORRECT / INCORRECT / CONTENT_MISMATCH / UNCERTAIN result states and separate task qualification | **PROPOSED** | Verify assigned content and keep score, learner retry/finish choice, and unlock eligibility distinct |
-| ADR-006 | Android personal devices are the first implementation target; prepare a platform-neutral core for a later iOS implementation | **CONFIRMED** | Android-first release order; app framework/runtime remains pending |
+| ADR-006 | First release platform and implementation order | **PENDING** | Compare Android/iOS personal-device blocker feasibility, offline AI support, distribution constraints, and device coverage before selection |
 | ADR-007 | Production AI engine and model version | **PENDING** | Decide after reproducible benchmark and license audit |
 | ADR-008 | Distraction App Blocking uses a fixed 30-minute elapsed-time window after successful platform unlock | **CONFIRMED product rule / implementation pending** | No active-use quota; deadline runs even when target apps are not opened |
 | ADR-009 | Initial audience is adults practicing self-discipline on personal phones | **CONFIRMED** | Child/guardian and classroom workflows are deferred |
@@ -208,7 +208,7 @@ This is an app-blocking/focus-control feature, not app-binary anti-tamper, paid-
 
 ### Task result and learner choice
 
-The learner reviews an AI score and feedback, then chooses to retry or finish the session. A verified but imperfect recitation may qualify when the evaluator confirms that it is the assigned passage and the minimum content-coverage/sequence policy passes. The learner's Finish action is required for that imperfect attempt to qualify, but it cannot override a failed passage-identity or coverage gate. Unrelated speech/music, a different passage, and insufficient/uncertain evidence never qualify. Numeric score and coverage thresholds remain TO VALIDATE through benchmark evidence and Product Owner approval.
+The learner receives an AI score and feedback. The exact task-to-unlock rule remains **PENDING**: Product Owner must decide which evaluation outcomes qualify, whether an imperfect but sufficiently matched recitation can qualify, and whether an explicit Finish action is required. At minimum, unrelated speech/music, a different passage, and unverifiable content must never be treated as completion. Numeric score and coverage thresholds remain TO VALIDATE through benchmark evidence and Product Owner approval.
 
 ### Confirmed unlock-window semantics
 
@@ -233,9 +233,9 @@ The app must persist the unlock start/deadline, verify platform permission/autho
 
 | Platform | Release order | Technical direction | Expected strength / limitation |
 |---|---|---|---|
-| Android personal device | **First release** | Usage Access plus a narrowly scoped foreground-app observer and blocker surface/route to Quran First task Activity | Best-effort consumer enforcement; launch redirection may be delayed or limited by OS/OEM behavior. Permissions can be revoked and services stopped. |
-| iOS personal device | **Later; architecture prepared now** | FamilyControls, FamilyActivityPicker, ManagedSettings shields, and a separately validated expiry path | OS-managed shields are available; authorization can be revoked and distribution requires Apple's entitlement approval. |
-| Android managed device | **Not required / not in first release** | DevicePolicyManager package suspension is an optional future enterprise direction only | Requires Device Owner/Profile Owner or an authorized delegate; do not make it a consumer-product dependency. |
+| Android personal device | **Candidate; release order pending** | Usage Access plus a narrowly scoped foreground-app observer and blocker surface/route to Quran First task Activity | Best-effort consumer enforcement; launch redirection may be delayed or limited by OS/OEM behavior. Permissions can be revoked and services stopped. |
+| iOS personal device | **Candidate; release order pending** | FamilyControls, FamilyActivityPicker, ManagedSettings shields, and a separately validated expiry path | Native OS shields are available; authorization can be revoked and distribution requires Apple's entitlement approval. |
+| Android managed device | **Not required by current product direction** | DevicePolicyManager package suspension is an optional future enterprise direction only | Requires Device Owner/Profile Owner or an authorized delegate; do not make it a dependency of personal-device product. |
 
 Android UsageStatsManager observes usage; it does not itself suspend another package. Android DevicePolicyManager setPackagesSuspended is limited to device/profile owners or an authorized delegate. Google Play requires disclosure, affirmative consent and a declaration for non-accessibility apps using AccessibilityService; the API cannot be used to prevent users disabling/uninstalling the service except in approved parental-control or enterprise contexts. See [UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager), [DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager), [Google Play AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491), and [current Play policy](https://support.google.com/googleplay/android-developer/answer/18977446).
 
@@ -255,11 +255,13 @@ On iOS, FamilyControls provides individual authorization, FamilyActivityPicker s
 
 ## 12. Open questions / required inputs
 
-1. Confirm minimum supported Android version, device tiers, and the initial supported OEM/device matrix.
-2. Confirm whether the first release blocks only selected apps or also websites/browser domains; app targets are the initial confirmed direction, website blocking remains pending.
-3. Prove 30-minute deadline recovery across process death/reboot and define safe behavior for manual clock changes without claiming tamper-proof timing.
-4. Decide whether separate selected-app groups may have independent unlock windows and how partial platform unlock success is reconciled.
-5. Validate the score scale, target-passage identification threshold, minimum completion/coverage threshold, and treatment of matched passages with recitation errors. Ending a session does not qualify a task.
+1. Select the first-release platform (Android or iOS, potentially staged) after comparing blocker feasibility and offline AI integration.
+2. Confirm minimum supported OS versions, device tiers, and target-device matrix for the selected platform.
+3. Confirm whether the first release blocks only selected apps or also websites/browser domains; website scope remains pending.
+4. Prove 30-minute deadline recovery across process death/reboot and define safe behavior for manual clock changes without claiming tamper-proof timing.
+5. Decide whether separate selected-app groups may have independent unlock windows and how partial platform unlock success is reconciled.
+6. Approve the task-to-unlock policy: which evaluation outcomes may qualify, whether imperfect-but-matched recitations can qualify, and whether an explicit Finish action is required. Always reject unrelated/mismatched or unverifiable content.
+7. Validate the score scale, target-passage identification threshold, minimum completion/coverage threshold, and sequence requirements.
 6. Decide emergency override, daily limits, and whether any unused time can carry forward.
 7. Define user-facing behavior when Android Usage Access/Accessibility permission is revoked or the blocker service is stopped.
 8. Confirm the app framework/runtime based on offline AI, native Android integration, later iOS portability, audio streaming, local storage, testing, and team capability.
