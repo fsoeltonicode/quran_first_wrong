@@ -100,6 +100,7 @@ The app should complete a recitation assessment in airplane mode. Model installa
 | Profile identifier | Personal data | Minimize; local pseudonymous ID if account not required |
 | Model/reference manifests | Non-user technical metadata | Verify checksum and source |
 | Operational metrics | Technical diagnostics | No audio/transcript/identity payload |
+| Lock state and transition history | Personal learning/control state (classification pending) | Local persistence is the default proposal; exact retention, access, integrity, and sync policy are pending Product Owner approval |
 
 Exact retention periods, local export, account deletion, and backup behavior are **PENDING** product/privacy approval.
 
@@ -116,7 +117,19 @@ Exact retention periods, local export, account deletion, and backup behavior are
 - Pin dependencies and review supply-chain vulnerabilities.
 - Provide a user-visible privacy explanation and consent flow.
 
-## 10. Offline compliance verification
+## 10. Lock-state data and offline security (requirements pending)
+
+If Lock/Unlock and Reliability Lock create persistent user or learning state, the implementation must define:
+- the minimum data stored for each lock and transition;
+- the policy/model/reference version that caused the state;
+- integrity and idempotency protections against duplicate or partial transitions;
+- local retention, deletion, and recovery behavior;
+- whether any future multi-device synchronization exists (not assumed in this offline baseline);
+- how policy updates affect existing locked states.
+
+The default architecture must not send lock state, learner audio, or inference evidence to a cloud service. Exact classification, encryption, retention, and recovery rules remain **PENDING** until the Lock/Unlock and Reliability Lock semantics are approved in [02 — Product Requirements](02-product-requirements.md).
+
+## 11. Offline compliance verification
 
 Offline status must be demonstrated by tests:
 1. Install the app and required model/reference assets.
@@ -131,7 +144,7 @@ Offline status must be demonstrated by tests:
 
 A code-path review alone is insufficient.
 
-## 11. Model/reference manifest
+## 12. Model/reference manifest
 
 Each local asset set should have a manifest similar to:
 
@@ -158,7 +171,7 @@ Each local asset set should have a manifest similar to:
 
 Use separate manifests for reference and model where lifecycle or license differs. Do not ship placeholder checksums or unverified license IDs.
 
-## 12. Incident and correction handling
+## 13. Incident and correction handling
 
 If an error is found in canonical text, segmentation, or phonetic mapping:
 - suspend affected reference version for new evaluations;
@@ -171,7 +184,7 @@ If an error is found in canonical text, segmentation, or phonetic mapping:
 
 Do not overwrite prior evidence silently.
 
-## 13. Open decisions
+## 14. Open decisions
 
 - Exact Quran text source/edition and redistribution license.
 - Reference reviewer and sign-off procedure.
