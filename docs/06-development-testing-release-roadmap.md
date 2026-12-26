@@ -25,8 +25,9 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 **Tasks**
 - Confirm the first MVP scope and priority workflows in [02 — PRD](02-product-requirements.md).
-- Define the application threat model, app integrity/anti-tamper requirements, license/activation model, store billing constraints, and offline grace policy.
-- Decide whether first activation and periodic attestation may require internet; audio and AI inference remain local.
+- Define Distraction App Blocking requirements: selected targets, task-completion unlock, quota semantics, automatic re-lock, permission health, and recovery.
+- Run Android and iOS feasibility spikes to establish what the OS actually enforces on supported personal devices and what store declarations/entitlements are required.
+- Decide whether the 30-minute allowance counts active foreground usage or elapsed wall-clock time; decide shared versus per-app quota.
 - Select target platforms and minimum supported OS/device tiers.
 - Compare and select the application framework/runtime using offline AI integration, audio streaming, native SDK interoperability, local storage, testability, maintainability, and team capability.
 - Decide whether any backend is needed for non-audio/non-inference functions; do not introduce cloud inference or audio upload.
@@ -37,8 +38,8 @@ Turn the product requirements and architecture into sequenced engineering work w
 **Deliverables**
 - Approved platform/framework decision (ADR-006).
 - MVP scope and target-device matrix.
-- Approved application protection threat model and enforcement policy.
-- Platform-specific security and store-compliant entitlement design, or explicit decision to defer paid activation.
+- Approved app-blocking policy and quota semantics.
+- Android/iOS capability and store-compliance assessment with documented enforcement limitations.
 - Initial system boundary and deployment/asset strategy.
 - Greenfield application scaffold and reproducible build.
 - CI, lint/format, and test baseline.
@@ -151,33 +152,36 @@ Turn the product requirements and architecture into sequenced engineering work w
 - PRD acceptance criteria pass on supported devices.
 - Offline tests remain green after integration.
 
-### Phase 6 — Progress, entitlement, app access control, and reward
+### Phase 6 — Progress, task unlock, usage quota, and reward
 
 **Tasks**
 - Implement local history and progress states.
-- Implement the app integrity adapter and app-level access/entitlement guard according to the approved platform design.
-- Implement signed local entitlement cache and offline grace only if approved.
-- Add tamper, invalid entitlement, service outage, unsupported attestation, reinstall/restore, persistence, and recovery tests.
-- Keep all app protection UI inside Quran First; do not use cross-app overlay permissions.
+- Implement the Focus Policy Repository and Task Completion Adapter.
+- Implement an idempotent Unlock Grant and persistent Usage Quota Ledger.
+- Integrate the platform-specific app-blocking adapter only after its permission/store model is approved.
+- Reapply the platform restriction when usage quota reaches zero, including while the target app is foreground where the OS supports it.
+- Add permission revocation, service killed, process death, reboot, clock change, alternate launch path, and recovery tests.
 - Define reward policy with Product Owner approval.
 - Enforce unique session/reward event.
 - Ensure UNCERTAIN cannot penalize.
 - Test retries, app restarts, duplicate events, clock changes, and storage failures.
 
 **Deliverables**
-- Local progress views and approved lock-state UI/behavior.
+- Local progress views, task-based unlock flow, and quota/re-lock UI.
 - Reward ledger and policy version.
 - Idempotency and recovery test report.
 
 **Exit gate**
-- App integrity and entitlement handling pass platform-specific tests.
-- Temporary outage/unsupported attestation does not cause unjustified permanent lockout.
-- Protected actions are enforced below the UI layer; user data remains recoverable.
+- Selected apps are locked before task completion on every supported platform/device configuration.
+- Verified task completion grants exactly the configured allowance once.
+- Usage quota is counted according to the selected mode and survives process/device lifecycle changes.
+- At quota exhaustion the platform lock is reapplied; actual relock latency and limitations are measured and documented.
+- If enforcement permission is revoked or fails, app clearly reports ENFORCEMENT_DEGRADED instead of claiming the target is blocked.
 - No duplicate rewards.
 - No penalties on uncertain or unusable audio.
 - Rewards only follow approved CORRECT outcomes.
 
-### Phase 7 — Device, app security, privacy, and performance hardening
+### Phase 7 — Device, app-blocking reliability, privacy, and performance hardening
 
 **Tasks**
 - Test low/mid/high device tiers after target matrix approval.
@@ -228,7 +232,7 @@ flowchart TD
   P3 --> P4[Phase 4: Benchmark]
   P4 --> P5[Phase 5: Product integration]
   P2 --> P5
-  P5 --> P6[Phase 6: Progress/access control/reward]
+  P5 --> P6[Phase 6: Task unlock/quota/relock/reward]
   P5 --> P7[Phase 7: Hardening]
   P6 --> P8[Phase 8: Release]
   P7 --> P8
@@ -272,8 +276,8 @@ See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 - Correct outcomes require full target coverage.
 - Incorrect outcomes identify only sufficiently supported errors.
 - Repeated session finalization does not duplicate rewards.
-- App integrity, tampered build, licensing, purchase restoration, offline grace, and recovery scenarios are tested.
-- No AI/audio payload is transmitted during integrity validation.
+- Task unlock, active-usage accounting, quota exhaustion, immediate re-lock, permission revocation, reboot, and bypass paths are tested.
+- No unrelated app-usage history, Quran transcript, or audio is collected or transmitted.
 - Reliability Lock false-positive/false-negative behavior is measured against an approved definition.
 - Crash or app termination during reward persistence is recoverable.
 - Local history remains accessible offline.
@@ -318,8 +322,10 @@ A feature is done only when:
 - [ ] UNCERTAIN behavior tested.
 - [ ] Offline/network capture passed.
 - [ ] No audio in telemetry/crash reports.
-- [ ] App signing, platform integrity, and app-level access enforcement tested.
-- [ ] License/entitlement and offline grace policy approved and tested, if applicable.
+- [ ] Target apps are blocked until the required task is completed on each supported platform.
+- [ ] Unlock quota is granted once, counted correctly, and automatically re-locks targets at exhaustion.
+- [ ] Enforcement degradation and permission revocation are visible and tested.
+- [ ] Android and iOS limitations are accurately disclosed; no unsupported hard-lock claims.
 - [ ] Store billing path complies with the approved business model.
 - [ ] Reward idempotency passed.
 - [ ] Long-session and thermal tests passed.
