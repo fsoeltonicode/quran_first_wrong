@@ -32,7 +32,8 @@ The authoritative project plan is [01 — Master Development Plan](docs/01-maste
 - AI engine: no production engine selected. Tilawa v6 is the leading POC candidate; Tasmee Engine is a challenger; Quran Muaalem is a research/reference candidate.
 - Application source code: **not created yet (CONFIRMED)**; Quran First starts as a greenfield application.
 - Application framework/platform and backend requirements: **PENDING selection/design**.
-- App protection, app integrity, anti-tampering, licensing/activation, and lock/unlock enforcement: **PENDING product/security design**.
+- Distraction App Blocking: selected apps stay locked until a Quran task is completed, then unlock for a finite usage quota and automatically re-lock when exhausted (**product intent confirmed; platform implementation pending**).
+- Enforcement reliability and limitations must be measured separately for Android and iOS.
 
 ## Status and change control
 
