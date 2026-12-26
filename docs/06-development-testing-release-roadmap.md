@@ -55,7 +55,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 ### Phase 1 — AI engine and license audit
 
-**Current status: IN PROGRESS.** The initial source/package/model/license desk audit is recorded in [08 — P1 AI Engine and License Audit](08-p1-ai-engine-license-audit.md). Runtime reproduction and physical-device validation have not been performed.
+**Current status: IN PROGRESS.** The initial source/package/model/license desk audit is recorded in [08 — P1 AI Engine and License Audit](08-p1-ai-engine-license-audit.md). An Android device is confirmed available for test execution. Use [09 — Android P1 Engine POC Runbook](09-android-p1-engine-poc-runbook.md) for device capture, isolated artifact lanes, offline/privacy checks, and the same-corpus test protocol. Runtime reproduction and physical-device validation have not yet been performed. Android availability is not a final P0 platform decision.
 
 **Tasks**
 - Pin Tilawa, Tasmee, and research reference versions only after resolving the current source/documentation versus package-registry version discrepancies.
@@ -65,13 +65,13 @@ Turn the product requirements and architecture into sequenced engineering work w
 - Configure Tilawa telemetry off and exclude its opt-in audio-reporting path; inspect first-run asset download behavior.
 - Verify actual on-device inference and network silence with packet capture; do not rely on documentation claims alone.
 - Test a common sample of adult Hafs recitations on physical devices, including correct recitation, omission, substitution, insertion, repetition, sequence deviation, wrong passage, unrelated speech/music, silence, and unusable audio.
-- Record SDK output semantics, event ordering, word/ayah localization, uncertainty handling, load time, latency, memory, and failure behavior.
+- Record SDK output semantics, event ordering, word/ayah localization, uncertainty handling, load time, latency, memory, and failure behavior. Execute Android device tests only after recording the device model, API level, ABI, and build fingerprint.
 
 **Deliverables**
 - Current candidate capability and integration matrix.
 - Code/model/reference/data license and attribution matrix for exact pinned artifacts.
 - Reproducible installation and offline smoke-test report.
-- Device and network-capture evidence.
+- Device and network-capture evidence, using the Android P1 runbook where applicable.
 - Preliminary recommended POC engine with rationale; this is not the production-engine selection ADR.
 
 **Exit gate**
