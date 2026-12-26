@@ -188,19 +188,14 @@ All are **PROPOSED** and require precise operational definitions and approval. A
 
 Do not simply majority-vote engines. Their errors may be correlated. A combined system is permitted only after incremental benefit is demonstrated on a held-out set and the decision logic preserves UNCERTAIN.
 
-## 9. Reliability Lock — benchmark dependency (semantics pending)
 
-The Product Owner identified a Reliability Lock concept, but its exact product meaning is not yet specified. It must not be inferred from model confidence or equated with the existing UNCERTAIN outcome.
+## 9. Boundary: AI evaluation reliability vs application integrity
 
-If Reliability Lock is intended to gate an action based on AI evidence reliability, the benchmark must additionally validate:
-- calibration quality of confidence/uncertainty outputs;
-- reliability by error class, reciter, device, noise level, and passage type;
-- behavior under model disagreement and out-of-distribution audio;
-- false lock and missed lock rates at proposed thresholds;
-- stability of lock decisions across repeated attempts and model versions;
-- recovery behavior when evidence is insufficient.
+Do not use the phrase “Reliability Lock” as an AI confidence gate in this document. The Product Owner clarified that the lock system concerns application protection, app integrity, and app-level license/access enforcement.
 
-If the intended meaning is progression/mastery locking rather than AI evidence gating, those metrics may not be applicable; define a separate product and test policy. Thresholds must be selected on calibration data and evaluated on a frozen test set. No reliability threshold is approved in this baseline.
+AI evaluation reliability remains a separate concern and is measured through the metrics already defined in this document: precision, recall, false positives, localization, calibration, uncertain rate, and per-condition performance. A poor AI result should produce the approved evaluation outcome (including UNCERTAIN where appropriate); it must not automatically be interpreted as app tampering or license violation.
+
+Application integrity, anti-tampering, platform attestation, and entitlement verification are specified in [03 — Technical Architecture](03-technical-architecture.md) §12 and [05 — Quran Reference, Data & Security](05-quran-reference-data-security.md) §§10–11. They are not AI benchmark metrics.
 
 ## 10. Engine selection gate
 
@@ -216,7 +211,7 @@ An engine may be selected for production only when:
 
 Until then: Tilawa is a POC candidate, Tasmee a challenger, Muaalem research/reference only.
 
-## 11. License and supply-chain checklist
+## 11. Model and engine license checklist
 
 For each engine:
 - inspect repository LICENSE and model/weight-specific licenses;
