@@ -188,7 +188,21 @@ All are **PROPOSED** and require precise operational definitions and approval. A
 
 Do not simply majority-vote engines. Their errors may be correlated. A combined system is permitted only after incremental benefit is demonstrated on a held-out set and the decision logic preserves UNCERTAIN.
 
-## 9. Engine selection gate
+## 9. Reliability Lock — benchmark dependency (semantics pending)
+
+The Product Owner identified a Reliability Lock concept, but its exact product meaning is not yet specified. It must not be inferred from model confidence or equated with the existing UNCERTAIN outcome.
+
+If Reliability Lock is intended to gate an action based on AI evidence reliability, the benchmark must additionally validate:
+- calibration quality of confidence/uncertainty outputs;
+- reliability by error class, reciter, device, noise level, and passage type;
+- behavior under model disagreement and out-of-distribution audio;
+- false lock and missed lock rates at proposed thresholds;
+- stability of lock decisions across repeated attempts and model versions;
+- recovery behavior when evidence is insufficient.
+
+If the intended meaning is progression/mastery locking rather than AI evidence gating, those metrics may not be applicable; define a separate product and test policy. Thresholds must be selected on calibration data and evaluated on a frozen test set. No reliability threshold is approved in this baseline.
+
+## 10. Engine selection gate
 
 An engine may be selected for production only when:
 - on-device inference is verified;
@@ -202,7 +216,7 @@ An engine may be selected for production only when:
 
 Until then: Tilawa is a POC candidate, Tasmee a challenger, Muaalem research/reference only.
 
-## 10. License and supply-chain checklist
+## 11. License and supply-chain checklist
 
 For each engine:
 - inspect repository LICENSE and model/weight-specific licenses;
@@ -216,7 +230,7 @@ For each engine:
 
 Never assume code license automatically applies to model weights or training data.
 
-## 11. Source register
+## 12. Source register
 
 | Source | Purpose | Current evidence status |
 |---|---|---|
@@ -231,7 +245,7 @@ Never assume code license automatically applies to model weights or training dat
 | https://aclanthology.org/2025.arabicnlp-sharedtasks.61.pdf | Iqra'Eval shared task context | Not directly comparable to memorization engine benchmarks |
 | https://aclanthology.org/2025.arabicnlp-sharedtasks.62.pdf | Hafs2Vec task context | Not directly comparable |
 
-## 12. Deliverables
+## 13. Deliverables
 
 - candidate audit sheet;
 - legal/license matrix;
