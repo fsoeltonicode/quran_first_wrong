@@ -202,7 +202,7 @@ These require separate requirements and approval.
 ## 14. Open product decisions
 
 - Confirm target user segments and minimum supported device.
-- Confirm actual app feature inventory from source code.
+- Confirm and approve the MVP feature inventory in this PRD before application implementation begins.
 - Confirm account/backend need without violating local inference/audio constraints.
 - Approve exact reward policy.
 - Decide whether tajweed belongs in a separate later module.
