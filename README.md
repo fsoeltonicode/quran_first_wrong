@@ -31,9 +31,11 @@ The authoritative project plan is [01 — Master Development Plan](docs/01-maste
 - Primary optimization priority: correctness of memorization and word sequence.
 - AI engine: no production engine selected. Tilawa v6 is the leading POC candidate; Tasmee Engine is a challenger; Quran Muaalem is a research/reference candidate.
 - Application source code: **not created yet (CONFIRMED)**; Quran First starts as a greenfield application.
-- Application framework/platform and backend requirements: **PENDING selection/design**.
-- Distraction App Blocking: selected apps stay locked until a Quran task is completed; successful unlock starts a **fixed 30-minute elapsed-time window** (the timer does not pause when the selected app is unused), then targets automatically re-lock (**product decision confirmed; platform implementation pending**).
-- Enforcement reliability and limitations must be measured separately for Android and iOS.
+- Initial audience: **adults practicing self-discipline on their own phones (CONFIRMED)**.
+- Platform order: **Android first; prepare the architecture for a later iOS implementation (CONFIRMED)**. The app framework and backend requirements remain **PENDING**.
+- Android app blocking: **best-effort on ordinary personal devices (CONFIRMED)**; no device-owner/MDM provisioning is required or planned for the initial release. Users may bypass protection by revoking permissions or stopping the blocker.
+- Distraction App Blocking: selected apps stay restricted until a Quran task qualifies; a successful platform unlock starts a **fixed 30-minute elapsed-time window** (not active-use time), then targets are automatically restricted again (**product decision confirmed; platform implementation pending**).
+- When a selected app is opened from its launcher icon or a notification while restricted, the intended Android experience is to show a blocker surface and route the user into the Quran First task activity, subject to OS/OEM limitations and POC validation.
 
 ## Status and change control
 
