@@ -26,9 +26,9 @@ Turn the product requirements and architecture into sequenced engineering work w
 **Tasks**
 - Confirm the first MVP scope and priority workflows in [02 — PRD](02-product-requirements.md).
 - Define Distraction App Blocking requirements: selected targets, task-completion unlock, quota semantics, automatic re-lock, permission health, and recovery.
-- Build a minimal app-blocking proof of concept for each target OS: lock a selected app, unlock after a test task, count a 30-minute usage allowance, and re-lock on quota exhaustion.
+- Build a minimal app-blocking proof of concept for each target OS: lock a selected app, complete a test task, unlock it, start a fixed 30-minute elapsed timer, and re-lock at the deadline even if the selected app was never opened.
 - Record OS version/device, actual relock latency, bypass paths, permission revocation behavior, and required Play declarations/Apple entitlements.
-- Decide whether the 30-minute allowance counts active foreground usage or elapsed wall-clock time; decide shared versus per-app quota.
+- Confirm how target groups share a single expiry deadline and how deadline integrity/recovery behaves after reboot or wall-clock changes.
 - Select target platforms and minimum supported OS/device tiers.
 - Compare and select the application framework/runtime using offline AI integration, audio streaming, native SDK interoperability, local storage, testability, maintainability, and team capability.
 - Decide whether any backend is needed for non-audio/non-inference functions; do not introduce cloud inference or audio upload.
@@ -160,9 +160,9 @@ Turn the product requirements and architecture into sequenced engineering work w
 **Tasks**
 - Implement local history and progress states.
 - Implement the Focus Policy Repository and Task Completion Adapter.
-- Implement an idempotent Unlock Grant and persistent Usage Quota Ledger.
+- Implement an idempotent Unlock Grant and persistent Unlock Window Ledger with `unlock_applied_at` and `expires_at`.
 - Integrate the platform-specific app-blocking adapter only after its permission/store model is approved.
-- Reapply the platform restriction when usage quota reaches zero, including while the target app is foreground where the OS supports it.
+- Schedule re-lock for `unlock_applied_at + 30 minutes`; the timer must continue regardless of target-app usage and the blocker must reapply restrictions while the target is foreground where the OS supports it.
 - Add permission revocation, service killed, process death, reboot, clock change, alternate launch path, and recovery tests.
 - Define reward policy with Product Owner approval.
 - Enforce unique session/reward event.
@@ -177,7 +177,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 **Exit gate**
 - Selected apps are locked before task completion on every supported platform/device configuration.
 - Verified task completion grants exactly the configured allowance once.
-- Usage quota is counted according to the selected mode and survives process/device lifecycle changes.
+- The same fixed expiry deadline survives app/process termination and device restart; restarting the app does not grant a fresh 30 minutes.
 - At quota exhaustion the platform lock is reapplied; actual relock latency and limitations are measured and documented.
 - If enforcement permission is revoked or fails, app clearly reports ENFORCEMENT_DEGRADED instead of claiming the target is blocked.
 - No duplicate rewards.
@@ -279,7 +279,7 @@ See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 - Correct outcomes require full target coverage.
 - Incorrect outcomes identify only sufficiently supported errors.
 - Repeated session finalization does not duplicate rewards.
-- Task unlock, active-usage accounting, quota exhaustion, immediate re-lock, permission revocation, reboot, and bypass paths are tested.
+- Task unlock, the full 30-minute elapsed window, expiry while target is foreground, target never opened, app/process death, reboot, clock changes, permission revocation, and bypass paths are tested.
 - No unrelated app-usage history, Quran transcript, or audio is collected or transmitted.
 - App-blocking enforcement pass rate, missed locks/unlocks, quota-accounting error, and relock latency are measured separately for every supported platform/device tier.
 - Crash or app termination during reward persistence is recoverable.
