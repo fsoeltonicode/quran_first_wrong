@@ -16,7 +16,7 @@ Define a framework-neutral architecture for offline recitation assessment. Quran
 - Hafs 'an 'Asim is the initial reference scope (**CONFIRMED**).
 - Word and sequence correctness takes priority (**CONFIRMED**).
 - Model size may be large where device requirements and accuracy justify it (**CONFIRMED**).
-- Android personal devices are the first implementation target; prepare platform-neutral core contracts for a later iOS implementation (**CONFIRMED**).
+- First-release platform and implementation order remain **PENDING**; compare Android and iOS personal-device feasibility before selection.
 - Initial audience is adults practicing self-discipline on their own personal phones (**CONFIRMED**).
 - Android app blocking is best-effort; device-owner/MDM provisioning is not required for the initial release (**CONFIRMED**).
 - The application framework/runtime remains **PENDING** selection.
@@ -244,7 +244,7 @@ Earlier planning mentioned Android 10 / ARM64 / 4 GB RAM as a possible minimum t
 
 ## 12. Distraction App Blocking and Task-Based Unlock Architecture
 
-This subsystem restricts user-selected distracting apps on an adult user's personal Android phone until a Quran task qualifies. Android is the first implementation target; the shared task/qualification/unlock contracts must remain platform-neutral for a later iOS adapter. Enforcement on ordinary Android consumer devices is explicitly best-effort; the first release does not require managed-device provisioning.
+This subsystem restricts user-selected distracting apps on an adult user's personal device until a Quran task qualifies. The first platform is **PENDING**; Android and iOS blocker feasibility must be compared. Enforcement is best-effort on personal devices; managed-device provisioning is not required by the current product direction.
 
 ### 12.1 Components
 
@@ -252,10 +252,10 @@ This subsystem restricts user-selected distracting apps on an adult user's perso
 - **Task Qualification Adapter:** accepts an evaluator result plus the versioned task-completion policy; emits TaskQualified only when assigned-passage identity, coverage, and word/sequence criteria pass.
 - **Unlock Grant Service:** creates one unique grant per qualified task and starts its 30-minute interval only after platform-confirmed unlock.
 - **Unlock Window Ledger:** persists unlock_applied_at, expires_at, grant state, task ID, and selected target set. It never counts active foreground use.
-- **Android Target-App Observer:** detects selected target apps becoming foreground through a narrowly scoped, policy-reviewed mechanism.
-- **Blocker Surface / Task Router:** displays the restriction and routes the user to the Quran First task Activity when Android permits. It must handle launches from launcher icons and notification taps.
+- **Platform Target-App Observer:** detects selected target apps becoming foreground through a narrowly scoped, policy-reviewed mechanism for the chosen OS.
+- **Blocker Surface / Task Router:** displays the restriction and routes the user to a Quran First task activity where the chosen OS permits. Launcher-icon and notification entry paths are POC validation cases.
 - **Expiry Scheduler/Reconciler:** schedules/reconciles the fixed expiry and reapplies the restriction after deadline, including after process death/reboot.
-- **Platform App Blocking Adapter:** translates shared focus policy into Android-native behavior first and a separate iOS-native implementation later.
+- **Platform App Blocking Adapter:** translates shared focus policy into the selected OS's native capabilities without coupling shared task logic to a platform.
 - **Enforcement Health Monitor:** checks permissions/authorization and reconciles desired lock state with actual platform capability.
 - **Local Audit Repository:** stores selected target IDs, task qualification ID, unlock grant, deadline, and enforcement events; it does not collect unrelated app history.
 
@@ -263,10 +263,10 @@ This subsystem restricts user-selected distracting apps on an adult user's perso
 
 ```mermaid
 flowchart TD
-  Policy[Selected app targets] --> Guard[Android app-blocking adapter]
+  Policy[Selected app targets] --> Guard[Platform app-blocking adapter]
   Guard --> Locked[Targets restricted]
-  Launch[Target launched from icon or notification] --> Observe[Target-app observer]
-  Observe --> Block[Blocker surface and task Activity]
+  Launch[Target launch attempt] --> Observe[Platform target-app observer]
+  Observe --> Block[Blocker surface and task route]
   Task[Quran recitation task] --> Eval[Local content and sequence evaluation]
   Eval --> Qualify{Task qualifies?}
   Qualify -->|No match / insufficient evidence| Feedback[Show result; retry or finish without unlock]
@@ -284,7 +284,7 @@ flowchart TD
   Health --> Degraded
 ```
 
-The diagram represents the desired logical behavior. Android may impose background-Activity launch restrictions or OEM-specific delays; the POC must validate the blocker/route path and provide a safe fallback rather than claiming seamless interception on every device.
+The diagram represents the desired logical behavior. The selected OS may impose launch, shield, background-execution, or OEM restrictions; platform-specific POCs must validate target detection, blocker presentation, routing, and safe fallback behavior.
 
 ### 12.3 States and local data model
 
@@ -322,9 +322,9 @@ Proposed local entities:
 
 Constraints:
 - only a positive task_qualification may create an unlock grant;
-- task_qualification requires an explicit FINISH action plus a passing assigned-passage identity and minimum target-coverage/sequence gate;
-- an INCORRECT evaluation may still qualify after FINISH when the assigned passage is sufficiently verified and the approved coverage policy passes; score/error feedback remains visible;
-- a user FINISH action cannot override CONTENT_MISMATCH, UNCERTAIN, or a failed identity/coverage gate;
+- task_qualification applies a separately versioned Product Owner-approved task-to-unlock policy;
+- the policy must verify assigned-passage identity and sufficient content evidence, and must reject CONTENT_MISMATCH and UNCERTAIN;
+- treatment of INCORRECT-but-matched recitations and whether an explicit FINISH action is required remain **PENDING** until approved;
 - CONTENT_MISMATCH and UNCERTAIN cannot create a grant; RETRY_SELECTED cannot create a grant until a later attempt is finished and passes the gate;
 - unique unlock grant per qualification and focus policy/cycle;
 - expiry must be exactly the approved window duration after unlock_applied_at;
@@ -351,7 +351,7 @@ The OS may delay timer delivery. The POC must measure actual relock latency, esp
 
 ### 12.5 Platform adapters
 
-**Android personal device — first release**
+**Android personal device — candidate implementation**
 
 - User selects the specific apps to restrict and grants the required Usage Access and any additional platform permission used by the chosen implementation.
 - UsageStatsManager can read usage events/statistics but does not itself suspend a target package.
@@ -361,10 +361,10 @@ The OS may delay timer delivery. The POC must measure actual relock latency, esp
 - A normal consumer app cannot call DevicePolicyManager package suspension as a regular install path. Device Owner/Profile Owner provisioning is explicitly not required for the first release.
 - Best-effort enforcement is accepted; never promise that a user cannot bypass it.
 
-**iOS personal device — later implementation**
+**iOS personal device — candidate implementation**
 
-- Keep shared task qualification, fixed-window semantics, and persisted state independent of iOS APIs.
-- When iOS work begins, evaluate FamilyControls authorization, FamilyActivityPicker, ManagedSettings shields, and a separate DeviceActivity expiry/reconciliation design.
+- Keep shared task qualification, fixed-window semantics, and persisted state independent of native platform APIs.
+- If iOS is selected, evaluate FamilyControls authorization, FamilyActivityPicker, ManagedSettings shields, and a separate DeviceActivity expiry/reconciliation design.
 - Obtain Apple's Family Controls distribution entitlement for the app and relevant extensions before distribution.
 - Individual authorization can be revoked. Do not assume the iOS enforcement or timer behavior is identical to Android.
 
@@ -397,7 +397,7 @@ See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.m
 
 ## 14. Open technical decisions
 
-- Platform order: Android personal devices first, with a later iOS implementation prepared through platform-neutral interfaces (**CONFIRMED**). App framework/runtime and codebase bootstrap: **PENDING**.
+- First platform: Android or iOS personal devices (**PENDING** selection after blocker and local AI feasibility comparison). App framework/runtime and codebase bootstrap: **PENDING**.
 - Local DB technology and schema migration tool: **PENDING**.
 - Audio sample rate/encoding/channel format: **TO VALIDATE per engine**.
 - Native bridge and threading model: **PENDING**.
