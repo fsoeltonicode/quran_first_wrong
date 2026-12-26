@@ -47,7 +47,7 @@ The initial product is for adults practicing self-discipline on their own person
 | F-008 | Detect additional words (insertion) | **PROPOSED** | POC |
 | F-009 | Detect repetition and sequence deviation | **PROPOSED** | POC |
 | F-010 | Locate likely error by ayah and word | **PROPOSED** | POC |
-| F-011 | CORRECT / INCORRECT / UNCERTAIN result | **PROPOSED** | POC |
+| F-011 | CORRECT / INCORRECT / CONTENT_MISMATCH / UNCERTAIN result | **PROPOSED** | POC |
 | F-012 | Show explanation and retry | **PROPOSED** | POC |
 | F-013 | Local practice history and progress | **PROPOSED** | POC / MVP |
 | F-014 | Reward/points | **PROPOSED** | MVP |
@@ -55,8 +55,8 @@ The initial product is for adults practicing self-discipline on their own person
 | F-016 | Additional riwayat | **PENDING / deferred** | Later |
 | F-017 | Cloud account sync | **PENDING** | Not in offline AI scope |
 | F-018 | Teacher/guardian dashboards | **PENDING** | Later discovery |
-| F-019 | Select distracting apps/websites to restrict | **PROPOSED** | MVP |
-| F-020 | Keep selected apps locked until a Quran task is completed | **CONFIRMED product intent / platform implementation pending** | MVP |
+| F-019 | Select personal-device apps to restrict (website blocking deferred) | **CONFIRMED product intent / platform implementation pending** | MVP |
+| F-020 | Keep selected apps restricted until a Quran task is qualified | **CONFIRMED product intent / platform implementation pending** | MVP |
 | F-021 | Grant a fixed 30-minute unlock window after verified task completion and successful platform unlock | **CONFIRMED** | MVP |
 | F-022 | Run the 30-minute countdown continuously and automatically re-lock selected targets at expiry | **CONFIRMED product intent / platform implementation pending** | MVP |
 | F-023 | Show enforcement/permission status and recovery guidance | **PROPOSED** | MVP |
