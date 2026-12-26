@@ -85,7 +85,7 @@ Items above must not be represented as committed features until the Product Owne
 | Leading POC candidate | Tilawa v6 | **PROPOSED** |
 | Challenger | Golden Quran Tasmee Engine | **PROPOSED** |
 | Research/reference engine | Quran Muaalem | **PROPOSED** |
-| App framework | Not verified | **PENDING** |
+| App framework | Not selected; greenfield project | **PENDING selection** |
 | Native integration strategy | Depends on actual app stack and SDK support | **PENDING** |
 | Local database | Local persistence required; technology not selected | **PENDING** |
 | Backend | Not specified; must not receive audio/inference | **PENDING** |
@@ -131,12 +131,12 @@ This is a logical architecture, not a framework-specific implementation design. 
 
 | Phase | Objective | Exit gate |
 |---|---|---|
-| 0 — Repository and product audit | Inspect source code, framework, existing features, build state, licenses, and current architecture | Verified inventory; unknowns recorded |
+| 0 — Greenfield technical foundation | Confirm MVP scope, choose platform/framework, define system boundaries, and bootstrap the application repository/build/test baseline | Approved stack and scope; clean app shell builds and automated checks run |
 | 1 — Engine and license audit | Reproduce candidate setup, verify truly offline operation, inspect model/data licenses | At least one legally usable POC candidate |
 | 2 — Quran reference foundation | Establish canonical Hafs text and stable surah/ayah/word identifiers | Reference corpus validated and versioned |
 | 3 — Recognition POC | Capture audio locally and compare target passage with recognized output | End-to-end POC with traceable outputs |
 | 4 — Benchmark | Run identical labeled corpus through candidates | Benchmark report with per-class metrics and failure analysis |
-| 5 — Product integration | Integrate selected engine and evaluation policy into actual app stack | Product acceptance tests pass |
+| 5 — Product integration | Integrate selected engine and evaluation policy into the application codebase established in Phase 0 | Product acceptance tests pass |
 | 6 — Local progress/reward | Implement local history and idempotent reward rules | No duplicate reward; uncertain does not penalize |
 | 7 — Device/performance validation | Test device tiers, long sessions, memory, battery, offline behavior | Device matrix and performance limits approved |
 | 8 — Release readiness | Security, privacy, reference integrity, QA, accessibility, legal, and operational checks | Explicit release approval |
@@ -164,7 +164,7 @@ A vendor claim remains **TO VALIDATE** even if copied accurately from a model ca
 | ADR-003 | Optimize first for memorization and word order | **CONFIRMED** | Primary product value |
 | ADR-004 | Tilawa v6 leads initial POC; Tasmee is challenger; Muaalem is research reference | **PROPOSED** | Must pass license, device, and benchmark gates |
 | ADR-005 | Use CORRECT / INCORRECT / UNCERTAIN decision states | **PROPOSED** | Reduce false accusations when evidence is inadequate |
-| ADR-006 | App framework and integration architecture | **PENDING** | Inspect repository/source before choosing |
+| ADR-006 | App framework, target platforms, and integration architecture | **PENDING** | Select deliberately for offline inference, audio streaming, device coverage, maintainability, and testing |
 | ADR-007 | Production AI engine and model version | **PENDING** | Decide after reproducible benchmark and license audit |
 
 ### ADR change procedure
@@ -173,8 +173,9 @@ For a material decision change, record: context, options, decision, status, cons
 
 ## 11. Open questions / required inputs
 
-1. Provide or confirm the actual Quran First application source repository and current branch; this documentation repository is empty at baseline.
-2. Confirm target platforms and minimum Android/iOS versions.
+1. Select target platforms and minimum supported OS/device tiers.
+2. Select the application framework and runtime based on offline AI integration, audio capture/streaming, local storage, maintainability, and delivery needs.
+3. Define the initial application skeleton, build system, test strategy, and repository layout before feature implementation.
 3. Confirm whether app accounts, server backend, or sync are required; audio and AI inference remain local regardless.
 4. Define learner roles and any teacher/parent workflows.
 5. Approve or revise provisional quality targets after first benchmark.
@@ -192,4 +193,4 @@ For a material decision change, record: context, options, decision, status, cons
 
 ## 13. Baseline caveat
 
-This plan is the initial SSOT baseline. It must be reconciled against the actual application repository and any original product specifications supplied later. Until that audit is complete, framework, current implementation state, backend, and many secondary features remain **PENDING**.
+This plan is the initial SSOT baseline for a greenfield project. The application source code has not yet been created; the repository currently contains project documentation. Framework/platform, backend needs, and secondary features remain **PENDING** until selected or approved.
