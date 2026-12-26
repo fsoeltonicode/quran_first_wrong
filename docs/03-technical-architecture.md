@@ -269,8 +269,10 @@ flowchart TD
   Observe --> Block[Blocker surface and task Activity]
   Task[Quran recitation task] --> Eval[Local content and sequence evaluation]
   Eval --> Qualify{Task qualifies?}
-  Qualify -->|No| Feedback[Score, feedback, retry or end session]
-  Qualify -->|Yes| Grant[Idempotent unlock grant]
+  Qualify -->|No match / insufficient evidence| Feedback[Show result; retry or finish without unlock]
+  Qualify -->|Match + coverage passes| Choice{Learner retries or finishes?}
+  Choice -->|Retry| Feedback
+  Choice -->|Finish| Grant[Idempotent unlock grant]
   Grant --> Unlock[Request platform unlock]
   Unlock --> Confirm{Platform confirms unlock?}
   Confirm -->|No| Degraded[ENFORCEMENT_DEGRADED; no timer consumed]
@@ -289,11 +291,14 @@ The diagram represents the desired logical behavior. Android may impose backgrou
 Conceptual task states:
 - TASK_IN_PROGRESS
 - EVALUATED
-- TASK_QUALIFIED
-- NEEDS_RETRY
+- CORRECT
+- INCORRECT
 - CONTENT_MISMATCH
 - UNCERTAIN
-- ABANDONED
+- RETRY_SELECTED
+- FINISH_SELECTED
+- TASK_QUALIFIED
+- NOT_QUALIFIED
 
 Conceptual focus states:
 - LOCKED
@@ -309,7 +314,7 @@ Proposed local entities:
 | focus_policy | policy_id, selected_app_targets, unlock_window_ms (default 1,800,000), enabled, version | Defines selected app targets and fixed access window |
 | focus_cycle | cycle_id, policy_id, required_task_id, state, created_at, updated_at | Tracks one task-to-access cycle |
 | task_evaluation | evaluation_id, task_id, outcome, score, target_match, coverage, sequence_result, policy_version | Stores score/evidence separately from unlock qualification |
-| task_qualification | qualification_id, task_id, evaluation_id, qualified, reason, policy_version, created_at | Auditable decision that may create an unlock grant |
+| task_qualification | qualification_id, task_id, evaluation_id, learner_action, target_match, coverage_result, qualified, reason, policy_version, created_at | Auditable decision that may create an unlock grant |
 | unlock_grant | grant_id, cycle_id, qualification_id, unlock_applied_at, expires_at, state, policy_version | Idempotent proof of temporary access and fixed deadline |
 | expiry_schedule | schedule_id, grant_id, platform_schedule_id, expected_deadline, schedule_state | Tracks OS expiry callback/scheduler registration |
 | enforcement_event | event_id, target_id, action, result, platform, timestamp, reason, launch_source | Records lock/unlock and launch-routing attempts |
@@ -317,10 +322,13 @@ Proposed local entities:
 
 Constraints:
 - only a positive task_qualification may create an unlock grant;
-- CONTENT_MISMATCH, UNCERTAIN, NEEDS_RETRY, and ABANDONED cannot create a grant;
+- task_qualification requires an explicit FINISH action plus a passing assigned-passage identity and minimum target-coverage/sequence gate;
+- an INCORRECT evaluation may still qualify after FINISH when the assigned passage is sufficiently verified and the approved coverage policy passes; score/error feedback remains visible;
+- a user FINISH action cannot override CONTENT_MISMATCH, UNCERTAIN, or a failed identity/coverage gate;
+- CONTENT_MISMATCH and UNCERTAIN cannot create a grant; RETRY_SELECTED cannot create a grant until a later attempt is finished and passes the gate;
 - unique unlock grant per qualification and focus policy/cycle;
 - expiry must be exactly the approved window duration after unlock_applied_at;
-- a session-end action cannot mutate an unqualified evaluation into a qualified task;
+- a FINISH action alone cannot mutate an unqualified evaluation into a qualified task;
 - transitions and deadline persistence must be transactional/idempotent;
 - record platform and OS version for diagnostics;
 - do not collect/store unrelated app usage if only selected targets are required.
