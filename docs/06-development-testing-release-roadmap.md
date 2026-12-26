@@ -178,7 +178,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 **Exit gate**
 - Selected apps are restricted on the supported Android device matrix before task qualification, with measured best-effort limitations.
-- Only a qualified task event grants one unlock; incorrect, mismatched, uncertain, and abandoned tasks do not unlock under the initial policy.
+- Only a qualified task event grants one unlock. A verified but imperfect INCORRECT attempt may qualify after the learner chooses Finish if assigned-passage identity and minimum content-coverage/sequence gates pass; CONTENT_MISMATCH and UNCERTAIN never qualify.
 - The same fixed expiry deadline survives app/process termination and device restart; restarting the app does not grant a fresh 30 minutes.
 - At the fixed 30-minute elapsed deadline the platform restriction is reapplied; actual relock latency and limitations are measured and documented.
 - If enforcement permission is revoked or fails, app clearly reports ENFORCEMENT_DEGRADED instead of claiming the target is blocked.
@@ -278,8 +278,8 @@ See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 - Passage selection matches the reference.
 - Result UI maps to correct ayah/word.
 - Uncertain prompts retry and never penalizes.
-- Correct/task-qualified outcomes require assigned-passage identity, required target coverage, and word/sequence criteria.
-- Unrelated speech/music and a different passage never qualify as task completion; session exit does not override the evaluation.
+- Task qualification requires assigned-passage identity, required target coverage, and word/sequence criteria. A verified imperfect attempt may qualify only after the learner chooses Finish and the gate passes.
+- Unrelated speech/music and a different passage never qualify as task completion. The learner may retry or Finish after seeing the score, but Finish cannot override assigned-passage identity or minimum coverage/sequence gates.
 - Incorrect outcomes identify only sufficiently supported errors.
 - Repeated session finalization does not duplicate rewards.
 - Task qualification, the full 30-minute elapsed window, launcher-icon and notification entry paths, blocker routing, expiry while target is foreground, target never opened, app/process death, reboot, clock changes, permission revocation, and bypass paths are tested.
