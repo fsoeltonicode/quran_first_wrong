@@ -39,10 +39,10 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 **Deliverables**
 - Approved first-platform decision (ADR-006) based on Android/iOS feasibility evidence; framework/runtime may remain pending until stack comparison is complete.
-- Adult self-discipline MVP scope and Android target-device matrix.
+- Adult self-discipline MVP scope and selected-platform target-device matrix.
 - Approved best-effort personal-device app-blocking policy and fixed 30-minute elapsed-time semantics.
 - Platform capability/store-compliance comparison for Android and iOS, with the selected platform and deferred platform documented.
-- Reproducible blocker feasibility report for Android and iOS candidates, covering target selection, launch/shield behavior, task routing, 30-minute unlock/re-lock, and measured limitations.
+- Reproducible blocker feasibility report for Android and iOS candidates, covering target selection, launch/shield behavior, task routing, 30-minute unlock/re-lock, and measured limitations. Follow the decision protocol in [07 — P0 Platform and Blocker Feasibility](07-p0-platform-feasibility.md).
 - Initial system boundary and deployment/asset strategy.
 - Greenfield application scaffold and reproducible build.
 - CI, lint/format, and test baseline.
