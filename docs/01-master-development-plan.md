@@ -177,7 +177,7 @@ A vendor claim remains **TO VALIDATE** even if copied accurately from a model ca
 | ADR-002 | Initial recitation scope is Hafs 'an 'Asim | **CONFIRMED** | Constrain reference data and benchmark |
 | ADR-003 | Optimize first for memorization and word order | **CONFIRMED** | Primary product value |
 | ADR-004 | Tilawa v6 leads initial POC; Tasmee is challenger; Muaalem is research reference | **PROPOSED** | Must pass license, device, and benchmark gates |
-| ADR-005 | Use CORRECT / INCORRECT / UNCERTAIN decision states | **PROPOSED** | Reduce false accusations when evidence is inadequate |
+| ADR-005 | Use CORRECT / INCORRECT / CONTENT_MISMATCH / UNCERTAIN result states and separate task qualification | **PROPOSED** | Verify assigned content and keep score, learner retry/finish choice, and unlock eligibility distinct |
 | ADR-006 | Android personal devices are the first implementation target; prepare a platform-neutral core for a later iOS implementation | **CONFIRMED** | Android-first release order; app framework/runtime remains pending |
 | ADR-007 | Production AI engine and model version | **PENDING** | Decide after reproducible benchmark and license audit |
 | ADR-008 | Distraction App Blocking uses a fixed 30-minute elapsed-time window after successful platform unlock | **CONFIRMED product rule / implementation pending** | No active-use quota; deadline runs even when target apps are not opened |
@@ -205,6 +205,10 @@ This is an app-blocking/focus-control feature, not app-binary anti-tamper, paid-
 5. After the platform confirms successful unlock, a fixed 30-minute elapsed-time window starts.
 6. The clock runs whether or not selected apps are used; at expiry the platform restriction is reapplied.
 7. The next task cycle begins with the selected targets restricted again.
+
+### Task result and learner choice
+
+The learner reviews an AI score and feedback, then chooses to retry or finish the session. A verified but imperfect recitation may qualify when the evaluator confirms that it is the assigned passage and the minimum content-coverage/sequence policy passes. The learner's Finish action is required for that imperfect attempt to qualify, but it cannot override a failed passage-identity or coverage gate. Unrelated speech/music, a different passage, and insufficient/uncertain evidence never qualify. Numeric score and coverage thresholds remain TO VALIDATE through benchmark evidence and Product Owner approval.
 
 ### Confirmed unlock-window semantics
 
