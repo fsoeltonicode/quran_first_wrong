@@ -31,7 +31,7 @@ The authoritative project plan is [01 — Master Development Plan](docs/01-maste
 - Primary optimization priority: correctness of memorization and word sequence.
 - AI engine: no production engine selected. Tilawa v6 is the leading POC candidate; Tasmee Engine is a challenger; Quran Muaalem is a research/reference candidate.
 - Application source code: **not created yet (CONFIRMED)**; Quran First starts as a greenfield application.
-- Application framework/platform, backend requirements, and deployment architecture: **PENDING selection/design**.
+- Application framework/platform, backend requirements, deployment architecture, and Lock/Unlock/Reliability Lock rules: **PENDING definition/approval**.
 
 ## Status and change control
 
