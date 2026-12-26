@@ -25,12 +25,12 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 **Tasks**
 - Confirm the first MVP scope and priority workflows in [02 — PRD](02-product-requirements.md).
-- Confirm the adult self-discipline audience, Android-first release order, and best-effort personal-device enforcement policy.
+- Confirm the adult self-discipline audience and best-effort personal-device enforcement policy; compare Android and iOS before selecting the first platform.
 - Define selected-app blocking requirements: launcher/notification entry, blocker surface, route to Quran First task Activity, task qualification, fixed elapsed-time unlock, automatic re-lock, permission health, and recovery.
-- Build the first app-blocking POC on ordinary personal Android devices: test a selected app launched from its icon and from a notification, show the blocker and route into the task Activity where Android permits, qualify a test task, grant access after platform confirmation, and re-lock at the 30-minute deadline even if the target was never opened.
-- Record Android OS/OEM/device, launch-to-block delay, target-app flicker, actual relock latency, bypass paths, permission revocation, background Activity restrictions, battery management, and required Play declarations. Keep iOS as a later platform adapter feasibility workstream.
+- Build a comparative personal-device blocker feasibility POC for Android and iOS before choosing the first platform. On Android, test selected-app launches from icons and notifications, blocker routing, permissions, and foreground re-lock. On iOS, test app selection, shields, authorization, and the fixed-expiry restoration path. In both cases, verify 30-minute elapsed-time behavior and recovery.
+- Record OS/device, target launch detection, blocker/shield display, actual re-lock latency, bypass paths, permission revocation, background-execution limits, battery management, and store declarations/entitlements for both candidate platforms.
 - Confirm how target groups share a single expiry deadline and how deadline integrity/recovery behaves after reboot or wall-clock changes.
-- Confirm the initial Android OS/device tiers and OEM support matrix. Keep iOS architecture portable, but do not make iOS a first-release blocker.
+- Confirm supported OS/device tiers for the platform selected by the Product Owner after the comparison.
 - Compare and select the application framework/runtime using offline AI integration, audio streaming, native SDK interoperability, local storage, testability, maintainability, and team capability.
 - Decide whether any backend is needed for non-audio/non-inference functions; do not introduce cloud inference or audio upload.
 - Decide model/reference asset packaging and update strategy within the offline requirement.
@@ -38,17 +38,17 @@ Turn the product requirements and architecture into sequenced engineering work w
 - Bootstrap the application codebase with a minimal buildable app shell and a typed boundary for future AI-engine integration.
 
 **Deliverables**
-- Approved Android-first platform decision (ADR-006); framework/runtime may remain pending until comparison is complete.
+- Approved first-platform decision (ADR-006) based on Android/iOS feasibility evidence; framework/runtime may remain pending until stack comparison is complete.
 - Adult self-discipline MVP scope and Android target-device matrix.
 - Approved best-effort personal-device app-blocking policy and fixed 30-minute elapsed-time semantics.
-- Android capability/store-compliance assessment; iOS is documented as a later platform adapter.
-- Reproducible Android app-blocking POC report covering launcher and notification entry paths, blocker routing, unlock/relock behavior, and measured limitations.
+- Platform capability/store-compliance comparison for Android and iOS, with the selected platform and deferred platform documented.
+- Reproducible blocker feasibility report for Android and iOS candidates, covering target selection, launch/shield behavior, task routing, 30-minute unlock/re-lock, and measured limitations.
 - Initial system boundary and deployment/asset strategy.
 - Greenfield application scaffold and reproducible build.
 - CI, lint/format, and test baseline.
 
 **Exit gate**
-- Product Owner approves Android-first MVP boundaries; framework/runtime is separately selected before application bootstrap.
+- Product Owner approves the first platform and MVP boundaries; framework/runtime is separately selected before application bootstrap.
 - A clean checkout builds successfully and automated checks run.
 - The app shell can start without a cloud service; architecture preserves local-only inference and audio.
 - Platform feasibility is known well enough to avoid promising identical hard-lock behavior on Android and iOS.
@@ -178,7 +178,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 **Exit gate**
 - Selected apps are restricted on the supported Android device matrix before task qualification, with measured best-effort limitations.
-- Only a qualified task event grants one unlock. A verified but imperfect INCORRECT attempt may qualify after the learner chooses Finish if assigned-passage identity and minimum content-coverage/sequence gates pass; CONTENT_MISMATCH and UNCERTAIN never qualify.
+- Only a task accepted by the approved task-to-unlock policy grants one unlock. The policy must reject CONTENT_MISMATCH and UNCERTAIN; treatment of imperfect-but-matched recitations remains pending Product Owner approval.
 - The same fixed expiry deadline survives app/process termination and device restart; restarting the app does not grant a fresh 30 minutes.
 - At the fixed 30-minute elapsed deadline the platform restriction is reapplied; actual relock latency and limitations are measured and documented.
 - If enforcement permission is revoked or fails, app clearly reports ENFORCEMENT_DEGRADED instead of claiming the target is blocked.
@@ -278,8 +278,8 @@ See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 - Passage selection matches the reference.
 - Result UI maps to correct ayah/word.
 - Uncertain prompts retry and never penalizes.
-- Task qualification requires assigned-passage identity, required target coverage, and word/sequence criteria. A verified imperfect attempt may qualify only after the learner chooses Finish and the gate passes.
-- Unrelated speech/music and a different passage never qualify as task completion. The learner may retry or Finish after seeing the score, but Finish cannot override assigned-passage identity or minimum coverage/sequence gates.
+- Task qualification requires assigned-passage identity, required target coverage, and word/sequence criteria. Exact unlock eligibility for imperfect recitations is a pending product decision.
+- Unrelated speech/music and a different passage never qualify as task completion. The task-to-unlock policy must separately define whether a matched but imperfect recitation can qualify and whether Finish is required.
 - Incorrect outcomes identify only sufficiently supported errors.
 - Repeated session finalization does not duplicate rewards.
 - Task qualification, the full 30-minute elapsed window, launcher-icon and notification entry paths, blocker routing, expiry while target is foreground, target never opened, app/process death, reboot, clock changes, permission revocation, and bypass paths are tested.
@@ -318,7 +318,7 @@ A feature is done only when:
 
 ## 10. Release checklist
 
-- [ ] Android-first MVP, adult audience, and supported Android devices approved.
+- [ ] First platform (Android or iOS), adult audience, and supported device matrix approved.
 - [ ] Application framework and supported devices approved.
 - [ ] Production engine and model version approved.
 - [ ] Engine, weights, and data licenses reviewed.
