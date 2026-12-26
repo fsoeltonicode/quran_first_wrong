@@ -55,8 +55,8 @@ The actual target age groups, accessibility needs, and account requirements must
 | F-018 | Teacher/guardian dashboards | **PENDING** | Later discovery |
 | F-019 | Select distracting apps/websites to restrict | **PROPOSED** | MVP |
 | F-020 | Keep selected apps locked until a Quran task is completed | **CONFIRMED product intent / platform implementation pending** | MVP |
-| F-021 | Grant temporary unlock quota after verified task completion | **CONFIRMED product intent / quota semantics pending** | MVP |
-| F-022 | Track permitted usage and automatically re-lock when quota is exhausted | **CONFIRMED product intent / platform implementation pending** | MVP |
+| F-021 | Grant a fixed 30-minute unlock window after verified task completion and successful platform unlock | **CONFIRMED** | MVP |
+| F-022 | Run the 30-minute countdown continuously and automatically re-lock selected targets at expiry | **CONFIRMED product intent / platform implementation pending** | MVP |
 | F-023 | Show enforcement/permission status and recovery guidance | **PROPOSED** | MVP |
 
 ## 5. Primary learner workflow
@@ -182,7 +182,7 @@ Exact point values, streak rules, retry limits, achievements, and anti-abuse pol
 | NFR-06 | Local user data can be exported/deleted under a defined policy | **PENDING** |
 | NFR-07 | Accessibility and target-device requirements | **PENDING** |
 | NFR-08 | Platform-specific app-blocking enforcement reliability must be measured and disclosed | **PROPOSED** |
-| NFR-09 | Unlock quota survives process death/reboot and cannot be extended by changing wall clock | **PROPOSED** |
+| NFR-09 | The fixed 30-minute deadline survives process death/reboot; clock-manipulation resistance must be measured and its guarantees documented | **PROPOSED** |
 | NFR-10 | App-usage monitoring uses minimum scope, explicit consent, and clear disclosure | **PROPOSED** |
 | NFR-11 | Quran audio and AI inference stay local regardless of app-blocking implementation | **CONFIRMED** |
 
@@ -220,25 +220,30 @@ This is the intended application lock system: selected distracting apps (for exa
 | AB-09 | Repeated task callbacks do not duplicate quota | Idempotent unlock grant per task/session/policy |
 | AB-10 | Lock/unlock state is auditable | Local history records target set, task, grant, usage, and relock reason |
 
-### Quota semantics — decision required
+### Confirmed 30-minute elapsed-time window
 
-“30 minutes” has two possible meanings:
+The Product Owner has confirmed that the allowance is **30 minutes from successful unlock**, not 30 minutes of active app usage.
 
-- **Foreground active-use quota (recommended):** count only while a selected app is frontmost/actively used; pause when the user leaves the target app or locks the screen; re-lock after 30 cumulative minutes of actual use.
-- **Elapsed-time window:** start a 30-minute wall-clock window at task completion; re-lock at expiry even if the selected app was never opened.
+- `unlock_applied_at`: timestamp when the platform successfully removes the restriction for the selected target set.
+- `expires_at`: `unlock_applied_at + 30 minutes`.
+- The timer continues when Instagram is not opened, when the user switches to another app, when the screen is locked, and while the user is idle.
+- The timer does not pause or reset when the selected app is closed/reopened.
+- At `expires_at`, the platform restriction must be reapplied.
+- If the platform unlock operation fails, no unlock window starts and no 30-minute allowance is consumed.
+- A task completion or retry callback may produce at most one unlock grant for the same task/session/policy.
+- The selected apps covered by one grant share the same expiry timestamp.
 
-Proposed default: foreground active-use quota. Product Owner confirmation is still required.
+Still **PENDING**: whether distinct target groups may have independent grants; emergency override; daily limits; and exact behavior if the platform reports partial success (some selected apps unblocked, others not).
 
-Also pending:
-- one shared 30-minute pool across all selected apps or 30 minutes per app;
-- whether unused quota carries over;
-- whether browser versions and related websites are included;
-- whether an emergency override is available;
-- whether quota is per task, per day, or per unlock event.
+### Deadline integrity requirements
+
+Persist the grant ID, task-completion ID, target selection, unlock-applied timestamp, expiry timestamp, policy version, platform, and enforcement state. The system must restore the same deadline after app/process termination and device reboot; it must not start a fresh 30-minute timer on restart.
+
+Changing the device clock or time zone must not silently extend the allowance. Because a fully offline app cannot rely on a continuously trusted external clock across reboot, the architecture must document what can be guaranteed locally, detect suspicious clock changes where feasible, and define a safe recovery policy for uncertain time. Do not claim tamper-proof timing until verified.
 
 ### Initial state model
 
-LOCKED -> TASK_IN_PROGRESS -> UNLOCK_GRANTED -> TEMPORARY_ACCESS_ACTIVE -> QUOTA_EXHAUSTED -> LOCKED.
+LOCKED -> TASK_IN_PROGRESS -> UNLOCK_GRANTED -> TEMPORARY_ACCESS_ACTIVE (30-minute deadline running) -> WINDOW_EXPIRED -> LOCKED.
 
 Any state may enter ENFORCEMENT_DEGRADED if required permission/authorization is revoked or platform enforcement fails. It may return to an active state only after platform authorization is restored and the persisted policy is reconciled.
 
@@ -250,7 +255,7 @@ The app must not display LOCKED as a confirmed state when the OS is no longer en
 - Use FamilyControls authorization, including individual authorization for self-directed focus.
 - Use FamilyActivityPicker to select apps, categories, and websites.
 - Use ManagedSettings to apply OS-managed shields.
-- Use DeviceActivity events to count actual foreground usage and notify a monitor extension when the configured threshold is crossed; the extension can reapply the shield.
+- Use a one-off DeviceActivitySchedule/monitor-extension path as a candidate to restore the shield at the fixed expiry time; verify callback timing and target-app foreground behavior in the iOS POC. DeviceActivity is not to be treated as a generic in-process stopwatch.
 - Obtain Apple's Family Controls distribution entitlement for the app and relevant Screen Time extensions before App Store release.
 - Individual authorization is user-controlled and can be revoked; it is a native system restriction, not an unbreakable lock.
 
@@ -275,8 +280,8 @@ Official references: [UsageStatsManager](https://developer.android.com/reference
 The feature is not accepted because a lock icon or overlay appears. Test on every supported OS/device class:
 - target app launch while LOCKED is blocked;
 - task completion unlocks only the selected target set;
-- opening/using target apps consumes quota;
-- switching to another app pauses or continues counting exactly as the selected mode specifies;
+- the 30-minute deadline continues even when target apps are unused or never opened;
+- switching to another app does not pause or extend the fixed 30-minute window;
 - at quota exhaustion, re-lock happens while target app remains foreground (measure actual delay);
 - launch via notification, recents, deep link, browser, and alternate entry point;
 - process killed, Quran First force-stopped, device rebooted, screen locked/unlocked;
