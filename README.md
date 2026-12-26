@@ -32,10 +32,10 @@ The authoritative project plan is [01 — Master Development Plan](docs/01-maste
 - AI engine: no production engine selected. Tilawa v6 is the leading POC candidate; Tasmee Engine is a challenger; Quran Muaalem is a research/reference candidate.
 - Application source code: **not created yet (CONFIRMED)**; Quran First starts as a greenfield application.
 - Initial audience: **adults practicing self-discipline on their own phones (CONFIRMED)**.
-- Platform order: **Android first; prepare the architecture for a later iOS implementation (CONFIRMED)**. The app framework and backend requirements remain **PENDING**.
+- First-release platform: **PENDING comparison and Product Owner decision**. Android and iOS personal-device feasibility must be compared before selecting the implementation order. The app framework and backend requirements remain **PENDING**.
 - Android app blocking: **best-effort on ordinary personal devices (CONFIRMED)**; no device-owner/MDM provisioning is required or planned for the initial release. Users may bypass protection by revoking permissions or stopping the blocker.
 - Distraction App Blocking: selected apps stay restricted until a Quran task qualifies; a successful platform unlock starts a **fixed 30-minute elapsed-time window** (not active-use time), then targets are automatically restricted again (**product decision confirmed; platform implementation pending**).
-- When a selected app is opened from its launcher icon or a notification while restricted, the intended Android experience is to show a blocker surface and route the user into the Quran First task activity, subject to OS/OEM limitations and POC validation.
+- Launcher-icon and notification entry behavior, including showing a blocker and routing to the Quran First task activity, is a **proposed platform-specific UX to validate in the blocker POC**, not a confirmed cross-platform capability.
 
 ## Status and change control
 
