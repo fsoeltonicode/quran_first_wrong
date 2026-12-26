@@ -309,7 +309,7 @@ These require separate requirements and approval.
 | F-013/F-014 history and reward | [03](03-technical-architecture.md) §7 | [06](06-development-testing-release-roadmap.md) §7 |
 | F-019–F-023 app blocking and task unlock | [03](03-technical-architecture.md) §12 and [05](05-quran-reference-data-security.md) §10 | [06](06-development-testing-release-roadmap.md) §§7–8 |
 | NFR-01/NFR-02 offline/privacy | [05](05-quran-reference-data-security.md) | [06](06-development-testing-release-roadmap.md) §8 |
-| F-019/F-020/F-021 app protection and entitlement | [03](03-technical-architecture.md) §12 and [05](05-quran-reference-data-security.md) §§10–11 | [06](06-development-testing-release-roadmap.md) §§7–9 |
+
 
 ## 15. Open product decisions
 
