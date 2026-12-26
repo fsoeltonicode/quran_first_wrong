@@ -239,7 +239,7 @@ The app must persist the unlock start/deadline, verify platform permission/autho
 
 Android UsageStatsManager observes usage; it does not itself suspend another package. Android DevicePolicyManager setPackagesSuspended is limited to device/profile owners or an authorized delegate. Google Play requires disclosure, affirmative consent and a declaration for non-accessibility apps using AccessibilityService; the API cannot be used to prevent users disabling/uninstalling the service except in approved parental-control or enterprise contexts. See [UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager), [DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager), [Google Play AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491), and [current Play policy](https://support.google.com/googleplay/android-developer/answer/18977446).
 
-On iOS, FamilyControls provides individual authorization, FamilyActivityPicker selects apps/sites, ManagedSettings applies system shields, and DeviceActivity events can notify an extension when selected app usage crosses a threshold. Distribution requires Apple's Family Controls entitlement approval for the app and relevant extensions. See [AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings ShieldSettings](https://developer.apple.com/documentation/managedsettings/shieldsettings), [DeviceActivity threshold](https://developer.apple.com/documentation/deviceactivity/deviceactivityevent/threshold), and [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
+For an iOS candidate, FamilyControls supports individual authorization, FamilyActivityPicker selects apps/sites, and ManagedSettings applies system shields. DeviceActivitySchedule is calendar-based; Apple's intervalDidEnd callback is documented as being invoked when the device is in use outside the scheduled interval, so exact fixed-window re-lock must be validated on-device. Distribution requires Apple's Family Controls entitlement for the app and relevant extensions. See [Family Controls](https://developer.apple.com/documentation/familycontrols), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings](https://developer.apple.com/documentation/managedsettings), [DeviceActivitySchedule](https://developer.apple.com/documentation/deviceactivity/deviceactivityschedule), [intervalDidEnd](https://developer.apple.com/documentation/deviceactivity/deviceactivitymonitor/intervaldidend%28for%3A%29), and [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
 
 ### Non-negotiable behavior and tests
 
@@ -262,13 +262,13 @@ On iOS, FamilyControls provides individual authorization, FamilyActivityPicker s
 5. Decide whether separate selected-app groups may have independent unlock windows and how partial platform unlock success is reconciled.
 6. Approve the task-to-unlock policy: which evaluation outcomes may qualify, whether imperfect-but-matched recitations can qualify, and whether an explicit Finish action is required. Always reject unrelated/mismatched or unverifiable content.
 7. Validate the score scale, target-passage identification threshold, minimum completion/coverage threshold, and sequence requirements.
-6. Decide emergency override, daily limits, and whether any unused time can carry forward.
-7. Define user-facing behavior when Android Usage Access/Accessibility permission is revoked or the blocker service is stopped.
-8. Confirm the app framework/runtime based on offline AI, native Android integration, later iOS portability, audio streaming, local storage, testing, and team capability.
-9. Confirm account/backend need without violating local inference/audio constraints.
-10. Approve exact reward rules, limits, and anti-duplication behavior.
-11. Approve provisional AI accuracy targets after the first benchmark.
-12. Decide whether tajweed belongs in a separately validated later module.
+8. Decide emergency override, daily limits, and whether any unused time can carry forward.
+9. Define user-facing behavior when a required platform permission/authorization is revoked or the blocker service stops.
+10. Confirm the app framework/runtime based on offline AI, native APIs of the selected platform, audio streaming, local storage, testing, and team capability.
+11. Confirm account/backend need without violating local inference/audio constraints.
+12. Approve exact reward rules, limits, and anti-duplication behavior.
+13. Approve provisional AI accuracy targets after the first benchmark.
+14. Decide whether tajweed belongs in a separately validated later module.
 
 ## 13. Cross-document navigation
 
@@ -277,6 +277,7 @@ On iOS, FamilyControls provides individual authorization, FamilyActivityPicker s
 - Engine evidence and testing: [04 — AI Research & Benchmark](04-ai-engine-research-benchmark.md)
 - Quran text, data, and privacy: [05 — Reference, Data & Security](05-quran-reference-data-security.md)
 - Sequencing and exit gates: [06 — Development Roadmap](06-development-testing-release-roadmap.md)
+- P0 platform feasibility and decision gate: [07 — P0 Platform and Blocker Feasibility](07-p0-platform-feasibility.md)
 
 ## 14. Baseline caveat
 
