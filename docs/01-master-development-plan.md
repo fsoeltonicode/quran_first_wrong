@@ -131,7 +131,7 @@ This is a logical architecture, not a framework-specific implementation design. 
 
 | Phase | Objective | Exit gate |
 |---|---|---|
-| 0 — Greenfield technical foundation | Confirm MVP scope, choose platform/framework, define system boundaries, threat model, app protection requirements, and bootstrap repository/build/test baseline | Approved stack, threat model, protection policy, and clean app shell |
+| 0 — Greenfield product and platform foundation | Confirm MVP scope, choose platform/framework, prove app-blocking feasibility on target OS versions, and bootstrap repository/build/test baseline | Approved stack, blocker feasibility evidence, app-blocking policy, and clean app shell |
 | 1 — Engine and license audit | Reproduce candidate setup, verify truly offline operation, inspect model/data licenses | At least one legally usable POC candidate |
 | 2 — Quran reference foundation | Establish canonical Hafs text and stable surah/ayah/word identifiers | Reference corpus validated and versioned |
 | 3 — Recognition POC | Capture audio locally and compare target passage with recognized output | End-to-end POC with traceable outputs |
@@ -230,19 +230,20 @@ On iOS, FamilyControls provides individual authorization, FamilyActivityPicker s
 
 ## 12. Open questions / required inputs
 
-1. Select target platforms and minimum supported OS/device tiers.
-2. Select the application framework and runtime based on offline AI integration, audio capture/streaming, local storage, maintainability, and delivery needs.
-3. Define the initial application skeleton, build system, test strategy, and repository layout before feature implementation.
-3. Confirm whether app accounts, server backend, or sync are required; audio and AI inference remain local regardless.
-4. Define learner roles and any teacher/parent workflows.
-5. Approve or revise provisional quality targets after first benchmark.
-6. Determine whether Quran First assesses only memorization accuracy initially or includes a separately validated tajweed module.
-7. Confirm exact reward rules, limits, and anti-duplication behavior.
-8. Confirm whether the example 30-minute allowance means foreground active-use quota or elapsed time from unlock.
-9. Confirm whether selected apps share one pooled quota or receive independent quotas.
-10. Confirm first launch platform(s): Android, iOS, or both.
-11. Define target-app and website scope, task-completion criteria, emergency override, and user experience when blocking permissions are revoked.
-8. Approve the canonical Quran text source and redistribution conditions.
+1. Which platforms are in the first release: Android, iOS, or both? What minimum OS versions and device tiers are supported?
+2. What is the exact target scope: individual apps such as Instagram, app categories, websites such as instagram.com, or all of these?
+3. Does the example 30-minute allowance count actual foreground usage (recommended) or expire 30 minutes after unlock regardless of use?
+4. If several apps are selected, do they share one combined allowance or does each app receive its own 30-minute quota?
+5. What event counts as a completed Quran task and is a fully CORRECT result required, or are other completion policies permitted?
+6. Can unused quota carry over? Is there a daily cap, a maximum number of unlock cycles, or an emergency/manual override?
+7. What should happen when the user revokes Usage Access/Accessibility permission on Android or FamilyControls authorization on iOS?
+8. Which app-blocking enforcement level is acceptable on Android personal devices: best-effort consumer blocking, or is managed-device provisioning acceptable?
+9. Confirm the application framework and runtime based on offline AI, native app-blocking APIs, audio streaming, local storage, testing, and team capability.
+10. Confirm whether accounts, backend services, or synchronization are required; Quran audio and AI inference remain local.
+11. Confirm learner roles and any teacher/parent workflows.
+12. Approve or revise provisional AI accuracy targets after the first benchmark.
+13. Decide whether initial scope includes only memorization accuracy or a separately validated tajweed module.
+14. Confirm exact reward rules, limits, and anti-duplication behavior.
 
 ## 13. Cross-document navigation
 
