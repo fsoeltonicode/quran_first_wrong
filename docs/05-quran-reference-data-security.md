@@ -100,7 +100,7 @@ The app should complete a recitation assessment in airplane mode. Model installa
 | Profile identifier | Personal data | Minimize; local pseudonymous ID if account not required |
 | Model/reference manifests | Non-user technical metadata | Verify checksum and source |
 | Operational metrics | Technical diagnostics | No audio/transcript/identity payload |
-| Lock state and transition history | Personal learning/control state (classification pending) | Local persistence is the default proposal; exact retention, access, integrity, and sync policy are pending Product Owner approval |
+| App integrity / entitlement state | Security and license metadata | Store minimum required signals; protect local entitlement state; exact retention and server metadata are pending policy approval |
 
 Exact retention periods, local export, account deletion, and backup behavior are **PENDING** product/privacy approval.
 
@@ -117,17 +117,95 @@ Exact retention periods, local export, account deletion, and backup behavior are
 - Pin dependencies and review supply-chain vulnerabilities.
 - Provide a user-visible privacy explanation and consent flow.
 
-## 10. Lock-state data and offline security (requirements pending)
 
-If Lock/Unlock and Reliability Lock create persistent user or learning state, the implementation must define:
-- the minimum data stored for each lock and transition;
-- the policy/model/reference version that caused the state;
-- integrity and idempotency protections against duplicate or partial transitions;
-- local retention, deletion, and recovery behavior;
-- whether any future multi-device synchronization exists (not assumed in this offline baseline);
-- how policy updates affect existing locked states.
+## 10. Application protection, integrity, licensing, and store compliance
 
-The default architecture must not send lock state, learner audio, or inference evidence to a cloud service. Exact classification, encryption, retention, and recovery rules remain **PENDING** until the Lock/Unlock and Reliability Lock semantics are approved in [02 — Product Requirements](02-product-requirements.md).
+This section concerns protecting the Quran First app binary and controlling legitimate app/feature access—not locking Quran lessons and not evaluating Quran recitation.
+
+### 10.1 Threat model to approve
+
+- Modified or repackaged APK/IPA.
+- App cloned or redistributed outside approved channels.
+- Unauthorized premium feature access or license sharing (only if monetization/licensing exists).
+- Compromised/rooted/jailbroken devices and emulators.
+- Runtime instrumentation, debugging, hooking, or patching.
+- False positives caused by unsupported devices, OS updates, platform outages, or network loss.
+
+The actual attacker profile and acceptable enforcement impact are **PENDING**.
+
+### 10.2 Recommended defense-in-depth
+
+| Layer | Android direction | iOS direction | Limitation |
+|---|---|---|---|
+| Distribution/signing | Play App Signing and verified release signing | Apple code signing and App Store distribution | Protects signing/distribution chain, not every runtime attack |
+| Binary hardening | R8 shrink/obfuscation, symbol stripping, dependency hygiene | Release build hardening and symbol control | Raises reverse-engineering cost; not a guarantee |
+| Integrity attestation | Play Integrity API | App Attest / DeviceCheck | Platform/server signals; availability and verification flow differ |
+| Entitlement | Play Billing / purchase validation if digital goods are sold | StoreKit / In-App Purchase if digital goods are sold | Depends on approved business model and store rules |
+| Local state | Android Keystore-protected keys | Keychain/Secure Enclave-backed keys where available | Protects local secrets/keys; does not make a fully compromised OS trustworthy |
+| Enforcement | App-level access guard and in-app recovery UI | App-level access guard and in-app recovery UI | Client-only enforcement can be patched |
+
+Do not store a reusable signing key, shared master license, or authoritative entitlement secret in the application package. Any server-issued local entitlement should be cryptographically signed, versioned, time-bounded under an approved grace policy, and verified locally using a public key embedded in the app. Never embed the corresponding private signing key.
+
+### 10.3 Android: Google Play
+
+The Play Integrity API can provide app, account/license, and device integrity verdicts. Google documents that the encrypted response is forwarded to the developer's backend for verification and action. It is designed as one layer in an anti-abuse strategy, not a complete security solution. See:
+- [Play Integrity overview](https://developer.android.com/google/play/integrity/overview)
+- [Use Play Integrity to detect risky interactions](https://support.google.com/googleplay/android-developer/answer/11395166)
+
+For Quran First:
+- request checks at appropriate moments rather than on every screen render;
+- verify integrity tokens on a controlled backend;
+- never send recitation audio or transcript in integrity requests;
+- avoid permanent lockout based only on a single weak/unknown device signal;
+- decide how sideloaded builds behave separately from official Play builds;
+- use Google Play Billing for digital in-app features/content unless a current documented exception applies: [Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818).
+
+### 10.4 iOS: Apple App Store
+
+Apple App Attest provides a way for an app instance to attest its validity using a device-generated cryptographic key and Apple-backed attestation; the server validates assertions. Apple notes that not all devices support App Attest, so unsupported cases need graceful fallback. See:
+- [Establishing app integrity](https://developer.apple.com/documentation/DeviceCheck/establishing-your-app-s-integrity)
+- [DeviceCheck](https://developer.apple.com/documentation/DeviceCheck)
+
+For Quran First:
+- use public Apple APIs for their intended purposes;
+- do not attempt to bypass code signing or platform controls;
+- do not hide undocumented functionality from review;
+- review downloaded model/asset behavior against current bundle/code rules before implementation;
+- use In-App Purchase for digital feature/content unlock where required by guideline 3.1.1;
+- provide a graceful App Attest unsupported-device path.
+
+Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
+
+### 10.5 Overlay and permission decision
+
+Do not use Android `SYSTEM_ALERT_WINDOW`, Accessibility Service, Device Admin, VPN, or cross-app overlay as the general app-lock mechanism. Android documents `SYSTEM_ALERT_WINDOW` as a high-impact permission that very few apps should use and that requires explicit user approval. See [Android permission reference](https://developer.android.com/reference/android/Manifest.permission). Accessibility APIs are separately restricted by Play policy and must not be repurposed for anti-piracy. See [AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491).
+
+Use a normal in-app lock/recovery screen for the user experience; enforce the decision in the app's access-control/service layer.
+
+### 10.6 Offline behavior and reliability
+
+The product's offline AI requirement remains unchanged: inference and audio stay on device. Platform app attestation and store purchase validation may require internet and platform services. These checks can be separated from AI processing.
+
+The Product Owner must decide:
+- whether first activation requires internet;
+- how often app integrity/entitlement is refreshed;
+- how long a previously verified entitlement works offline;
+- what local/free functionality remains available during a temporary outage;
+- whether sideloaded distribution is supported;
+- what happens when a user restores a purchase or changes device.
+
+A network timeout, platform outage, or unsupported attestation must not automatically be treated as confirmed tampering. A never-online client can only provide best-effort local hardening; it cannot reliably receive remote revocation or strongly prove its own binary integrity.
+
+### 10.7 Store acceptance caveat
+
+Using official platform security APIs is a store-aligned implementation direction, not a guarantee of approval. The complete app, permissions, data practices, billing, SDKs, and user experience are reviewed.
+
+Apple's guidelines require public APIs to be used for their intended purposes, restrict downloading/executing code that changes app functionality, prohibit hidden/undocumented features, and specify in-app purchase requirements for digital unlocks. Google Play's policy similarly restricts digital goods/feature payments to Play Billing unless an exception applies and requires accurate privacy/data disclosures.
+
+Relevant official policies:
+- [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+- [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818)
+- [Google Play User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311)
 
 ## 11. Offline compliance verification
 
