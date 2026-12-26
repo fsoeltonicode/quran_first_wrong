@@ -25,11 +25,12 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 **Tasks**
 - Confirm the first MVP scope and priority workflows in [02 — PRD](02-product-requirements.md).
-- Define Distraction App Blocking requirements: selected targets, task-completion unlock, quota semantics, automatic re-lock, permission health, and recovery.
-- Build a minimal app-blocking proof of concept for each target OS: lock a selected app, complete a test task, unlock it, start a fixed 30-minute elapsed timer, and re-lock at the deadline even if the selected app was never opened.
-- Record OS version/device, actual relock latency, bypass paths, permission revocation behavior, and required Play declarations/Apple entitlements.
+- Confirm the adult self-discipline audience, Android-first release order, and best-effort personal-device enforcement policy.
+- Define selected-app blocking requirements: launcher/notification entry, blocker surface, route to Quran First task Activity, task qualification, fixed elapsed-time unlock, automatic re-lock, permission health, and recovery.
+- Build the first app-blocking POC on ordinary personal Android devices: test a selected app launched from its icon and from a notification, show the blocker and route into the task Activity where Android permits, qualify a test task, grant access after platform confirmation, and re-lock at the 30-minute deadline even if the target was never opened.
+- Record Android OS/OEM/device, launch-to-block delay, target-app flicker, actual relock latency, bypass paths, permission revocation, background Activity restrictions, battery management, and required Play declarations. Keep iOS as a later platform adapter feasibility workstream.
 - Confirm how target groups share a single expiry deadline and how deadline integrity/recovery behaves after reboot or wall-clock changes.
-- Select target platforms and minimum supported OS/device tiers.
+- Confirm the initial Android OS/device tiers and OEM support matrix. Keep iOS architecture portable, but do not make iOS a first-release blocker.
 - Compare and select the application framework/runtime using offline AI integration, audio streaming, native SDK interoperability, local storage, testability, maintainability, and team capability.
 - Decide whether any backend is needed for non-audio/non-inference functions; do not introduce cloud inference or audio upload.
 - Decide model/reference asset packaging and update strategy within the offline requirement.
@@ -37,17 +38,17 @@ Turn the product requirements and architecture into sequenced engineering work w
 - Bootstrap the application codebase with a minimal buildable app shell and a typed boundary for future AI-engine integration.
 
 **Deliverables**
-- Approved platform/framework decision (ADR-006).
-- MVP scope and target-device matrix.
-- Approved app-blocking policy and quota semantics.
-- Android/iOS capability and store-compliance assessment with documented enforcement limitations.
-- Reproducible app-blocking POC report with measured lock/unlock/relock behavior on selected devices.
+- Approved Android-first platform decision (ADR-006); framework/runtime may remain pending until comparison is complete.
+- Adult self-discipline MVP scope and Android target-device matrix.
+- Approved best-effort personal-device app-blocking policy and fixed 30-minute elapsed-time semantics.
+- Android capability/store-compliance assessment; iOS is documented as a later platform adapter.
+- Reproducible Android app-blocking POC report covering launcher and notification entry paths, blocker routing, unlock/relock behavior, and measured limitations.
 - Initial system boundary and deployment/asset strategy.
 - Greenfield application scaffold and reproducible build.
 - CI, lint/format, and test baseline.
 
 **Exit gate**
-- Product Owner approves platform/framework and MVP boundaries.
+- Product Owner approves Android-first MVP boundaries; framework/runtime is separately selected before application bootstrap.
 - A clean checkout builds successfully and automated checks run.
 - The app shell can start without a cloud service; architecture preserves local-only inference and audio.
 - Platform feasibility is known well enough to avoid promising identical hard-lock behavior on Android and iOS.
@@ -155,30 +156,31 @@ Turn the product requirements and architecture into sequenced engineering work w
 - PRD acceptance criteria pass on supported devices.
 - Offline tests remain green after integration.
 
-### Phase 6 — Progress, task unlock, usage quota, and reward
+### Phase 6 — Progress, task qualification, fixed unlock window, and reward
 
 **Tasks**
 - Implement local history and progress states.
-- Implement the Focus Policy Repository and Task Completion Adapter.
+- Implement the Focus Policy Repository and Task Qualification Adapter; a user ending a session must not create a qualification event.
 - Implement an idempotent Unlock Grant and persistent Unlock Window Ledger with `unlock_applied_at` and `expires_at`.
-- Integrate the platform-specific app-blocking adapter only after its permission/store model is approved.
-- Schedule re-lock for `unlock_applied_at + 30 minutes`; the timer must continue regardless of target-app usage and the blocker must reapply restrictions while the target is foreground where the OS supports it.
-- Add permission revocation, service killed, process death, reboot, clock change, alternate launch path, and recovery tests.
+- Integrate the Android personal-device app-blocking adapter after its permission/store model and POC are approved; preserve a platform-neutral interface for future iOS work.
+- Verify assigned-passage identity and sequence/coverage policy before task qualification; test unrelated speech/music and wrong-passage examples as non-qualifying.
+- Schedule re-lock for `unlock_applied_at + 30 minutes`; the timer must continue regardless of target-app usage and the blocker must reapply restrictions while the target is foreground where Android supports it.
+- Add launcher-icon and notification-tap launch tests, permission revocation, service stopped, process death, reboot, clock change, target-app foreground expiry, alternate launch path, and recovery tests.
 - Define reward policy with Product Owner approval.
 - Enforce unique session/reward event.
 - Ensure UNCERTAIN cannot penalize.
 - Test retries, app restarts, duplicate events, clock changes, and storage failures.
 
 **Deliverables**
-- Local progress views, task-based unlock flow, and quota/re-lock UI.
+- Local progress views, task qualification, task-based unlock flow, and fixed-window countdown/re-lock UI.
 - Reward ledger and policy version.
 - Idempotency and recovery test report.
 
 **Exit gate**
-- Selected apps are locked before task completion on every supported platform/device configuration.
-- Verified task completion grants exactly the configured allowance once.
+- Selected apps are restricted on the supported Android device matrix before task qualification, with measured best-effort limitations.
+- Only a qualified task event grants one unlock; incorrect, mismatched, uncertain, and abandoned tasks do not unlock under the initial policy.
 - The same fixed expiry deadline survives app/process termination and device restart; restarting the app does not grant a fresh 30 minutes.
-- At quota exhaustion the platform lock is reapplied; actual relock latency and limitations are measured and documented.
+- At the fixed 30-minute elapsed deadline the platform restriction is reapplied; actual relock latency and limitations are measured and documented.
 - If enforcement permission is revoked or fails, app clearly reports ENFORCEMENT_DEGRADED instead of claiming the target is blocked.
 - No duplicate rewards.
 - No penalties on uncertain or unusable audio.
@@ -276,12 +278,13 @@ See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 - Passage selection matches the reference.
 - Result UI maps to correct ayah/word.
 - Uncertain prompts retry and never penalizes.
-- Correct outcomes require full target coverage.
+- Correct/task-qualified outcomes require assigned-passage identity, required target coverage, and word/sequence criteria.
+- Unrelated speech/music and a different passage never qualify as task completion; session exit does not override the evaluation.
 - Incorrect outcomes identify only sufficiently supported errors.
 - Repeated session finalization does not duplicate rewards.
-- Task unlock, the full 30-minute elapsed window, expiry while target is foreground, target never opened, app/process death, reboot, clock changes, permission revocation, and bypass paths are tested.
+- Task qualification, the full 30-minute elapsed window, launcher-icon and notification entry paths, blocker routing, expiry while target is foreground, target never opened, app/process death, reboot, clock changes, permission revocation, and bypass paths are tested.
 - No unrelated app-usage history, Quran transcript, or audio is collected or transmitted.
-- App-blocking enforcement pass rate, missed locks/unlocks, quota-accounting error, and relock latency are measured separately for every supported platform/device tier.
+- App-blocking enforcement pass rate, missed locks/unlocks, false blocks, permission-health failures, and relock latency are measured for each supported Android device tier; iOS is tested when that platform enters implementation.
 - Crash or app termination during reward persistence is recoverable.
 - Local history remains accessible offline.
 
@@ -315,6 +318,7 @@ A feature is done only when:
 
 ## 10. Release checklist
 
+- [ ] Android-first MVP, adult audience, and supported Android devices approved.
 - [ ] Application framework and supported devices approved.
 - [ ] Production engine and model version approved.
 - [ ] Engine, weights, and data licenses reviewed.
@@ -325,8 +329,8 @@ A feature is done only when:
 - [ ] UNCERTAIN behavior tested.
 - [ ] Offline/network capture passed.
 - [ ] No audio in telemetry/crash reports.
-- [ ] Target apps are blocked until the required task is completed on each supported platform.
-- [ ] Unlock quota is granted once, counted correctly, and automatically re-locks targets at exhaustion.
+- [ ] Selected Android apps are restricted until a task qualifies; launcher and notification entry paths are tested.
+- [ ] A fixed 30-minute elapsed-time window starts only after successful platform unlock and automatically re-locks targets at expiry.
 - [ ] Enforcement degradation and permission revocation are visible and tested.
 - [ ] Android and iOS limitations are accurately disclosed; no unsupported hard-lock claims.
 - [ ] Store billing path complies with the approved business model.
