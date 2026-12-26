@@ -166,58 +166,67 @@ A vendor claim remains **TO VALIDATE** even if copied accurately from a model ca
 | ADR-005 | Use CORRECT / INCORRECT / UNCERTAIN decision states | **PROPOSED** | Reduce false accusations when evidence is inadequate |
 | ADR-006 | App framework, target platforms, and integration architecture | **PENDING** | Select deliberately for offline inference, audio streaming, device coverage, maintainability, and testing |
 | ADR-007 | Production AI engine and model version | **PENDING** | Decide after reproducible benchmark and license audit |
-| ADR-008 | Application protection / integrity / license enforcement | **PENDING** | Select native, store-compliant, layered protection and offline grace policy after threat-model and platform review |
+| ADR-008 | Distraction App Blocking and task-based unlock | **CONFIRMED product intent / implementation pending** | Lock selected apps until task completion; grant finite usage quota; automatically re-lock on exhaustion; validate per-platform reliability |
 
 ### ADR change procedure
 
 For a material decision change, record: context, options, decision, status, consequences, evidence links, owner, and date. Update every affected document and the cross-document traceability matrix.
 
 
-## 11. Application Protection, Integrity, and Lock/Unlock
 
-The Product Owner clarified that “application lock” refers to protection and trust controls for the Quran First application itself—not locking Quran lessons or gating AI evaluation because of uncertain recitation.
+## 11. Distraction App Blocking, Task-Based Unlock, and Enforcement Reliability
 
-The product/security domain includes:
-- **App integrity:** assess whether the installed application is authentic and has not been modified.
-- **Anti-tampering / anti-cloning:** raise the cost of unauthorized binary modification, repackaging, and redistribution.
-- **License / entitlement:** determine whether the current installation/user has a valid right to use any protected functionality, if licensing or paid features are part of the business model.
-- **Lock / unlock enforcement:** allow, limit, or deny protected actions based on verified app integrity and entitlement policy.
-- **Recovery:** provide a safe path when checks fail due to network outages, unsupported devices, false positives, reinstall, or store-service disruption.
+The Product Owner clarified the intended lock system: Quran First restricts selected distracting apps (for example, Instagram) until the learner completes a Quran task. Completion grants temporary access for a defined allowance (example: 30 minutes). When the allowance is exhausted, the selected apps must be locked again automatically, including when the target app remains in the foreground.
 
-**Status:** the need for an application-level protection system is acknowledged; exact policy, business model, enforcement severity, and offline grace rules are **PENDING**. No final lock mechanism has been selected.
+This is an app-blocking/focus-control feature, not app-binary anti-tamper, paid-license activation, a Quran content lock, or an AI-confidence lock.
 
-### Governing security principles
+### Intended product cycle
 
-1. A visual overlay is not a security boundary. Use native platform mechanisms and enforce access in application/service boundaries.
-2. Do not use Android `SYSTEM_ALERT_WINDOW` or cross-app overlays as the app-protection mechanism. Any lock UI should be an ordinary in-app screen/dialog.
-3. Do not embed reusable secrets, private signing keys, or master license keys in the app binary.
-4. Treat local obfuscation, checksum checks, root/jailbreak signals, and anti-debug signals as defense-in-depth signals, not proof that an app is secure.
-5. Keep AI inference and learner audio local. Integrity/entitlement verification may exchange app/device attestation and purchase/entitlement metadata with platform services or a minimal verification backend; it must never transmit recitation audio or transcripts.
-6. Separate a failed/unknown integrity check from a confirmed invalid license or confirmed tampered binary. Temporary network failure must not automatically destroy user data or permanently lock legitimate users out.
-7. If the app sells digital functionality/content, apply the relevant store payment rules (Google Play Billing / Apple In-App Purchase, subject to current program exceptions).
+1. User selects distracting apps and optionally related websites.
+2. Selected targets are LOCKED while the required Quran task is incomplete.
+3. Quran First records a valid task-completion event according to approved task rules.
+4. The system grants one temporary unlock allowance.
+5. The quota tracker counts usage.
+6. When remaining quota reaches zero, the platform restriction is reapplied.
+7. The next task cycle begins with the selected targets locked again.
 
-### Platform-aligned direction (proposed, not final)
+### Quota semantics requiring a product decision
 
-- **Android / Google Play:** Play App Signing, standard Android app hardening, and Play Integrity API for app/account/device integrity signals. Google documents that integrity tokens are verified by the developer's backend; do not treat a client-only verdict as trusted. See [Play Integrity overview](https://developer.android.com/google/play/integrity/overview) and [Play Integrity in Play Console](https://support.google.com/googleplay/android-developer/answer/11395166).
-- **iOS / App Store:** Apple's code-signing/distribution controls and App Attest / DeviceCheck where appropriate. App Attest uses a server-validated attestation/assertion flow and is not available on every device; unsupported devices need a documented fallback. See [Establishing app integrity](https://developer.apple.com/documentation/DeviceCheck/establishing-your-app-s-integrity) and [DeviceCheck](https://developer.apple.com/documentation/DeviceCheck).
-- **Shared app layer:** an entitlement/access manager with signed, versioned local entitlement state, secure platform storage, explicit expiry/grace policy, and auditable transitions.
-- **UI:** in-app lock/recovery experience only; it is presentation, not the protection mechanism.
+“30 minutes” can mean:
+- **Foreground active-use quota (recommended):** count only while a selected app is actually frontmost/active; pause when the user leaves the target app or locks the screen; re-lock after 30 cumulative minutes of active use.
+- **Elapsed-time window:** expire 30 minutes after task completion regardless of whether the user opens the target app.
 
-### Critical offline trade-off
+Recommended default: foreground active-use quota. Status: PROPOSED, pending Product Owner confirmation. Also pending: whether multiple selected apps share one pooled quota or receive separate quotas, whether websites are included, whether unused time carries over, and whether emergency override exists.
 
-Strong platform attestation and central license revocation depend on platform services and/or online server verification. A fully air-gapped app cannot reliably prove to itself that its own binary has not been modified, nor can it receive immediate revocation. The product must explicitly choose between:
-- **offline-first with periodic verification:** one-time/occasional online validation, signed local entitlement, and a bounded offline grace period; or
-- **never-online operation:** weaker best-effort local anti-tampering, no dependable central revocation, and no claim of strong app authenticity.
+### Enforcement reliability
 
-This choice does not change the confirmed rule that AI inference and recitation audio remain local.
+The required quality is **App-Blocking Enforcement Reliability**: whether the OS restriction is applied before task completion, removed after valid task completion, and restored when quota is consumed. A visible overlay or lock icon is not proof that the target app is actually restricted.
 
-### Store acceptance considerations
+The app must persist the desired state, verify platform permission/authorization health, recover after process death/reboot, and report ENFORCEMENT_DEGRADED when it cannot enforce a policy. Do not claim a hard lock on a platform/device configuration until it is demonstrated by tests.
 
-The use of official platform integrity APIs is a normal security design direction, but it does not guarantee store approval. Final acceptance depends on complete app behavior, permissions, privacy disclosures, payment flow, SDK behavior, and current policies. Apple requires public APIs used for their intended purposes and restricts downloaded code that changes app functionality; digital feature unlocks generally fall under its In-App Purchase rules. Google Play similarly requires Play Billing for digital goods/features unless an exception applies. Review current policies during implementation:
-- [Apple App Review Guidelines — 2.5 and 3.1](https://developer.apple.com/app-store/review/guidelines/)
-- [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818)
+### Platform capability and limitations
 
-## 12. Open questions / required inputs
+| Platform mode | Technical direction | Expected strength / limitation |
+|---|---|---|
+| iOS personal device | FamilyControls authorization, FamilyActivityPicker, ManagedSettings shield, DeviceActivity usage thresholds | OS-managed shield and system usage monitoring. Individual authorization is user-approved and can be revoked. App Store distribution requires Apple's Family Controls entitlement approval for the app and relevant extensions. |
+| Android personal device | UsageStatsManager plus a narrowly scoped foreground-app detection/blocking approach; AccessibilityService may be evaluated subject to policy review and user consent | Best-effort consumer enforcement. Ordinary apps do not have a general API to suspend arbitrary third-party packages. Permissions may be revoked and services stopped/uninstalled. |
+| Android managed device | DevicePolicyManager package suspension for Device Owner/Profile Owner or authorized delegate | Stronger OS-level suspension, but requires managed-device provisioning and is not the normal consumer install-from-Play path. |
+
+Android UsageStatsManager observes usage; it does not itself suspend another package. Android DevicePolicyManager setPackagesSuspended is limited to device/profile owners or an authorized delegate. Google Play requires disclosure, affirmative consent and a declaration for non-accessibility apps using AccessibilityService; the API cannot be used to prevent users disabling/uninstalling the service except in approved parental-control or enterprise contexts. See [UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager), [DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager), [Google Play AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491), and [current Play policy](https://support.google.com/googleplay/android-developer/answer/18977446).
+
+On iOS, FamilyControls provides individual authorization, FamilyActivityPicker selects apps/sites, ManagedSettings applies system shields, and DeviceActivity events can notify an extension when selected app usage crosses a threshold. Distribution requires Apple's Family Controls entitlement approval for the app and relevant extensions. See [AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings ShieldSettings](https://developer.apple.com/documentation/managedsettings/shieldsettings), [DeviceActivity threshold](https://developer.apple.com/documentation/deviceactivity/deviceactivityevent/threshold), and [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
+
+### Non-negotiable behavior and tests
+
+- The blocker must use platform-supported controls, not merely a dismissible overlay.
+- A verified task completion creates exactly one unlock grant; retries/callbacks cannot duplicate quota.
+- Quota persists across app process death and device restart.
+- At quota exhaustion, the restriction is reapplied even if the target remains foreground, where the platform supports it.
+- The app must test launches from launcher, recents, notification, deep link, and browser/website alternatives in the declared scope.
+- Test permission revocation, app force-stop, reboot, screen off/on, OEM battery management, and OS updates.
+- Define a relock latency target per platform only after POC testing.
+- Report enforcement pass rate, missed blocks/unlocks, false blocks, quota-accounting error, and relock latency.
+- Do not claim 100% unbypassable enforcement on ordinary Android personal devices until proven and policy-approved.
 
 ## 12. Open questions / required inputs
 
@@ -229,10 +238,10 @@ The use of official platform integrity APIs is a normal security design directio
 5. Approve or revise provisional quality targets after first benchmark.
 6. Determine whether Quran First assesses only memorization accuracy initially or includes a separately validated tajweed module.
 7. Confirm exact reward rules, limits, and anti-duplication behavior.
-8. Define the app protection threat model: casual copying, repackaging, modified APK/IPA, license sharing, rooted/jailbroken devices, or unauthorized premium access.
-9. Decide whether Quran First is free, paid upfront, subscription-based, or has paid digital features; this determines compliant store billing and entitlement handling.
-10. Decide the permitted online verification cadence and offline grace period for app integrity/license checks, without sending audio or AI inference to cloud.
-11. Approve the app lock response policy: warn, limit protected functions, block only sensitive actions, or lock the app after confirmed evidence; define false-positive recovery.
+8. Confirm whether the example 30-minute allowance means foreground active-use quota or elapsed time from unlock.
+9. Confirm whether selected apps share one pooled quota or receive independent quotas.
+10. Confirm first launch platform(s): Android, iOS, or both.
+11. Define target-app and website scope, task-completion criteria, emergency override, and user experience when blocking permissions are revoked.
 8. Approve the canonical Quran text source and redistribution conditions.
 
 ## 13. Cross-document navigation
