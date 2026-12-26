@@ -55,23 +55,33 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 ### Phase 1 — AI engine and license audit
 
+**Current status: IN PROGRESS.** The initial source/package/model/license desk audit is recorded in [08 — P1 AI Engine and License Audit](08-p1-ai-engine-license-audit.md). Runtime reproduction and physical-device validation have not been performed.
+
 **Tasks**
-- Pin Tilawa, Tasmee, and research reference versions.
-- Reproduce model installation and initialization.
-- Inspect source, model artifacts, licenses, and dependencies.
-- Verify actual on-device inference and network silence.
-- Test sample Quran recitations on target devices.
-- Record engine input/output capabilities and model limitations.
+- Pin Tilawa, Tasmee, and research reference versions only after resolving the current source/documentation versus package-registry version discrepancies.
+- Record exact source commits/tags, package coordinates, model/reference versions, checksums, minimum OS versions, and dependency manifests.
+- Reproduce candidate installation, model/reference provisioning, and initialization in a clean integration project.
+- Inspect source, model artifacts, licenses, notices, transitive dependencies, and all redistributed data assets.
+- Configure Tilawa telemetry off and exclude its opt-in audio-reporting path; inspect first-run asset download behavior.
+- Verify actual on-device inference and network silence with packet capture; do not rely on documentation claims alone.
+- Test a common sample of adult Hafs recitations on physical devices, including correct recitation, omission, substitution, insertion, repetition, sequence deviation, wrong passage, unrelated speech/music, silence, and unusable audio.
+- Record SDK output semantics, event ordering, word/ayah localization, uncertainty handling, load time, latency, memory, and failure behavior.
 
 **Deliverables**
-- Engine capability matrix.
-- License and asset compliance matrix.
-- First offline smoke-test report.
-- Recommended POC engine with rationale.
+- Current candidate capability and integration matrix.
+- Code/model/reference/data license and attribution matrix for exact pinned artifacts.
+- Reproducible installation and offline smoke-test report.
+- Device and network-capture evidence.
+- Preliminary recommended POC engine with rationale; this is not the production-engine selection ADR.
 
 **Exit gate**
-- At least one candidate is technically and legally suitable for POC.
-- If none qualify, raise an architecture decision; do not substitute a cloud API.
+- Exact source and package versions are pinned and reproducible; unresolved publication/version mismatches are explained.
+- At least one candidate is technically and legally suitable for a POC.
+- At least one candidate initializes and performs local inference on a physical device.
+- Airplane-mode and network-capture evidence demonstrate no audio, transcript, Quran-position, or inference-payload egress.
+- Telemetry/reporting behavior is explicitly configured and privacy compliant.
+- Sample recitations demonstrate supported outputs and safe UNCERTAIN behavior.
+- License obligations for code, weights, references, and dependencies are documented and approved for the intended distribution.
 
 ### Phase 2 — Quran reference foundation
 
@@ -162,9 +172,9 @@ Turn the product requirements and architecture into sequenced engineering work w
 - Implement local history and progress states.
 - Implement the Focus Policy Repository and Task Qualification Adapter; a user ending a session must not create a qualification event.
 - Implement an idempotent Unlock Grant and persistent Unlock Window Ledger with `unlock_applied_at` and `expires_at`.
-- Integrate the Android personal-device app-blocking adapter after its permission/store model and POC are approved; preserve a platform-neutral interface for future iOS work.
+- Integrate the platform-specific personal-device app-blocking adapter only after its permission/store model and POC are approved; preserve a platform-neutral interface for future platform work.
 - Verify assigned-passage identity and sequence/coverage policy before task qualification; test unrelated speech/music and wrong-passage examples as non-qualifying.
-- Schedule re-lock for `unlock_applied_at + 30 minutes`; the timer must continue regardless of target-app usage and the blocker must reapply restrictions while the target is foreground where Android supports it.
+- Schedule re-lock for `unlock_applied_at + 30 minutes`; the timer must continue regardless of target-app usage and the blocker must reapply restrictions while the target is foreground where the OS supports it.
 - Add launcher-icon and notification-tap launch tests, permission revocation, service stopped, process death, reboot, clock change, target-app foreground expiry, alternate launch path, and recovery tests.
 - Define reward policy with Product Owner approval.
 - Enforce unique session/reward event.
@@ -177,7 +187,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 - Idempotency and recovery test report.
 
 **Exit gate**
-- Selected apps are restricted on the supported Android device matrix before task qualification, with measured best-effort limitations.
+- Selected apps are restricted on the supported device matrix before task qualification, with measured best-effort limitations.
 - Only a task accepted by the approved task-to-unlock policy grants one unlock. The policy must reject CONTENT_MISMATCH and UNCERTAIN; treatment of imperfect-but-matched recitations remains pending Product Owner approval.
 - The same fixed expiry deadline survives app/process termination and device restart; restarting the app does not grant a fresh 30 minutes.
 - At the fixed 30-minute elapsed deadline the platform restriction is reapplied; actual relock latency and limitations are measured and documented.
@@ -260,7 +270,7 @@ See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.m
 ## 6. AI test suite
 
 - Correct passage under clean audio.
-- Omission, substitution, insertion, repetition, and sequence errors.
+- Omission, substitution, insertion, and sequence errors.
 - Similar-word/similar-verse confusions.
 - Passage boundary and partial recitation.
 - Pause, restart, self-correction, and interrupted audio.
@@ -271,7 +281,7 @@ See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.m
 - Calibration and uncertain coverage.
 - Long-session stability and resource use.
 
-See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
+See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md) and [08 — P1 AI Engine and License Audit](08-p1-ai-engine-license-audit.md).
 
 ## 7. Product, lock/unlock, and reward test suite
 
@@ -284,7 +294,7 @@ See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 - Repeated session finalization does not duplicate rewards.
 - Task qualification, the full 30-minute elapsed window, launcher-icon and notification entry paths, blocker routing, expiry while target is foreground, target never opened, app/process death, reboot, clock changes, permission revocation, and bypass paths are tested.
 - No unrelated app-usage history, Quran transcript, or audio is collected or transmitted.
-- App-blocking enforcement pass rate, missed locks/unlocks, false blocks, permission-health failures, and relock latency are measured for each supported Android device tier; iOS is tested when that platform enters implementation.
+- App-blocking enforcement pass rate, missed locks/unlocks, false blocks, permission-health failures, and relock latency are measured for each supported device tier; the deferred platform is tested when it enters implementation.
 - Crash or app termination during reward persistence is recoverable.
 - Local history remains accessible offline.
 
@@ -329,7 +339,7 @@ A feature is done only when:
 - [ ] UNCERTAIN behavior tested.
 - [ ] Offline/network capture passed.
 - [ ] No audio in telemetry/crash reports.
-- [ ] Selected Android apps are restricted until a task qualifies; launcher and notification entry paths are tested.
+- [ ] Selected apps are restricted until a task qualifies; launcher and notification entry paths are tested on the selected platform.
 - [ ] A fixed 30-minute elapsed-time window starts only after successful platform unlock and automatically re-locks targets at expiry.
 - [ ] Enforcement degradation and permission revocation are visible and tested.
 - [ ] Android and iOS limitations are accurately disclosed; no unsupported hard-lock claims.
