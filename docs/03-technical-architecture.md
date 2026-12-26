@@ -236,13 +236,14 @@ Earlier planning mentioned Android 10 / ARM64 / 4 GB RAM as a possible minimum t
 
 ## 12. Distraction App Blocking and Task-Based Unlock Architecture
 
-This subsystem restricts selected distracting apps (for example Instagram) until the learner completes a Quran task. Verified completion grants a finite usage allowance; when consumed, the platform restriction is applied again.
+This subsystem restricts selected distracting apps (for example Instagram) until the learner completes a Quran task. A verified completion grants a fixed 30-minute elapsed-time window after successful platform unlock; at its deadline, the restriction is applied again whether or not the selected apps were used.
 
 ### 12.1 Components
 
-- **Focus Policy Repository:** selected app/site tokens or package identifiers, lock policy, quota mode, pooled/per-app quota choice, and policy version.
+- **Focus Policy Repository:** selected app/site tokens or package identifiers, lock policy, fixed unlock-window duration, target grouping, and policy version.
 - **Task Completion Adapter:** receives a verified completion event from the Quran learning flow.
 - **Unlock Grant Service:** creates one unique grant per completed task and starts its 30-minute period only after successful platform unlock.
+
 - **Unlock Window Ledger:** persists `unlock_applied_at`, `expires_at`, and grant state. It does not count foreground app usage.
 - **Expiry Scheduler/Reconciler:** schedules the expiry action and re-applies the platform lock at the deadline; reconciles state after restart/reboot.
 - **Platform App Blocking Adapter:** translates focus policy into the platform's supported enforcement controls.
@@ -289,9 +290,9 @@ Proposed local entities:
 
 Constraints:
 - unique unlock grant per task completion and policy/cycle;
-- no negative remaining quota;
-- quota cannot exceed the configured grant;
-- transitions and usage accounting must be transactional/idempotent;
+- expiry must be later than unlock_applied_at by exactly the approved window duration;
+- the same task completion cannot create multiple overlapping grants unless policy explicitly permits it;
+- transitions and deadline persistence must be transactional/idempotent;
 - record platform and OS version for diagnostics;
 - do not collect/store unrelated app usage if only selected targets are required.
 
