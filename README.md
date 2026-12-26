@@ -30,7 +30,8 @@ The authoritative project plan is [01 — Master Development Plan](docs/01-maste
 - AI audio inference: local/on-device only; no cloud inference and no audio upload.
 - Primary optimization priority: correctness of memorization and word sequence.
 - AI engine: no production engine selected. Tilawa v6 is the leading POC candidate; Tasmee Engine is a challenger; Quran Muaalem is a research/reference candidate.
-- Application framework, existing source code, current feature inventory, backend requirements, and deployment architecture: **PENDING verification**.
+- Application source code: **not created yet (CONFIRMED)**; Quran First starts as a greenfield application.
+- Application framework/platform, backend requirements, and deployment architecture: **PENDING selection/design**.
 
 ## Status and change control
 
