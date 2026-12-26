@@ -30,8 +30,8 @@ The initial product is for adults practicing self-discipline on their own person
 - Accuracy of memorization and word order is the first AI priority (**CONFIRMED**).
 - Do not claim comprehensive tajweed scoring in the first scope unless separately validated (**PROPOSED**).
 - If the evidence is inadequate, return an uncertain state and invite retry rather than penalizing the learner (**PROPOSED**).
-- Initial platform order: Android first; prepare platform-neutral core contracts for a later iOS implementation (**CONFIRMED**).
-- Initial app-blocking audience/deployment: adult self-discipline on an ordinary personal Android device; best-effort enforcement is acceptable, and device-owner/MDM provisioning is not required (**CONFIRMED**).
+- First-release platform and implementation order: **PENDING** Android/iOS feasibility comparison and Product Owner decision.
+- Initial app-blocking audience/deployment: adult self-discipline on a personal device; best-effort enforcement is acceptable, and device-owner/MDM provisioning is not required (**CONFIRMED**).
 
 ## 4. Feature inventory
 
@@ -60,7 +60,7 @@ The initial product is for adults practicing self-discipline on their own person
 | F-021 | Grant a fixed 30-minute unlock window after verified task completion and successful platform unlock | **CONFIRMED** | MVP |
 | F-022 | Run the 30-minute countdown continuously and automatically re-lock selected targets at expiry | **CONFIRMED product intent / platform implementation pending** | MVP |
 | F-023 | Show enforcement/permission status and recovery guidance | **PROPOSED** | MVP |
-| F-024 | Detect selected-app launches from launcher icons and notification taps; show blocker and route to the Quran First task activity where Android permits | **CONFIRMED product behavior / implementation pending** | MVP |
+| F-024 | Evaluate selected-app launch interception from launcher icons and notification taps, with blocker/task routing where the selected OS permits | **PROPOSED / platform POC required** | MVP |
 | F-025 | Verify assigned passage identity and reject unrelated/off-target content as task completion | **CONFIRMED product correctness requirement / implementation pending** | POC / MVP |
 
 ## 5. Primary learner workflow
@@ -212,23 +212,23 @@ Exact point values, streak rules, retry limits, achievements, and anti-abuse pol
 
 ## 12. Distraction App Blocking, Task-Based Unlock, and Fixed Access Window
 
-The first release targets adults practicing self-discipline on their own personal Android phones. The user selects apps to restrict. While a required Quran task is not qualified, selected apps remain restricted. The intended Android experience is that an attempt to open a selected target from its launcher icon or by tapping its notification displays a blocker surface and routes the user into the Quran First task activity, subject to OS/OEM limits.
+The first release targets adults practicing self-discipline on their own personal devices. The user selects distracting apps to restrict. The first platform (Android or iOS) remains **PENDING**. Best-effort enforcement is accepted and managed-device provisioning is not required. Launcher-icon and notification interception, blocker display, and routing into a Quran First task activity are platform-specific UX candidates that must be proven in the selected-platform POC.
 
 A qualified Quran task may request temporary access. Once the platform confirms that the selected targets are successfully unblocked, a **fixed 30-minute elapsed-time window** starts. This is not an active-use quota: the clock continues even if the user never opens a selected app, switches to another app, locks the screen, or remains idle. At expiry, Quran First attempts to reapply the restriction.
 
 ### Core user journey
 
-1. User selects one or more supported app targets and enables the required Android permissions.
+1. User selects one or more supported app targets and grants the permissions required by the selected platform.
 2. Selected targets are restricted while the required Quran task is not qualified.
-3. User attempts to open a selected target from its launcher icon or by tapping a notification from that target.
-4. Quran First detects the target-app foreground/launch transition as early as Android permits, displays the blocker, and routes the user into its task activity where system rules allow.
+3. When the user attempts to open a selected target, the platform-specific blocker detects the attempt and displays a restriction/task route where the OS permits.
+4. For Android POC, test target launches from launcher icons and notification taps; for iOS POC, test app selection and OS shield behavior.
 5. Learner performs the assigned Quran recitation.
 6. The local AI evaluator verifies target-passage identity, word content/order, coverage, and evidence quality; it generates a score and outcome.
 7. Learner reviews the score and may retry or finish the session. Finishing is a user choice, not an automatic qualification.
-8. The task-qualification policy combines the learner's Finish action with verified assigned-passage identity and minimum target coverage/sequence evidence. A sufficiently matched but imperfect recitation may qualify; unrelated or unverified content cannot.
-9. Only a qualifying finished task emits one idempotent TaskQualified event.
+8. A separate task-to-unlock policy decides whether the evaluated result qualifies. The exact policy—including treatment of imperfect-but-matched recitation and whether Finish is required—remains **PENDING**.
+9. Only a task accepted by the approved policy emits one idempotent TaskQualified event.
 10. The Focus Controller requests platform unlock. The 30-minute clock starts only after platform confirmation of successful unlock.
-10. At the fixed deadline, the Focus Controller reapplies the restriction and returns to LOCKED.
+11. At the fixed deadline, the Focus Controller reapplies the restriction and returns to LOCKED.
 
 ### Task qualification rules
 
@@ -238,7 +238,7 @@ The system must verify **what was recited**, not merely that sound was detected.
 - Required word coverage and order must satisfy the approved, calibrated completion policy.
 - Unrelated speech, songs, silence, or a different passage must produce CONTENT_MISMATCH or UNCERTAIN, never a qualified task.
 - CONTENT_MISMATCH and UNCERTAIN cannot unlock selected apps.
-- An INCORRECT attempt may qualify only when the user chooses Finish and the assigned-passage identity/minimum-coverage gate passes. If the learner chooses Retry, or the match/coverage gate fails, no unlock is granted.
+- **PENDING policy decision:** determine whether INCORRECT attempts can qualify when the assigned passage is clearly identified and minimum coverage/sequence requirements pass, and whether the learner must explicitly choose Finish. Candidate policies must be benchmarked and reviewed. Regardless of policy, CONTENT_MISMATCH and UNCERTAIN must not be treated as verified task completion.
 - The UI may display a score and explain errors even when the task is not qualified. The user cannot override the evaluator by pressing an end/finish button.
 - Exact score scale, passage-identity threshold, minimum coverage, and acceptance threshold for passages with errors remain **TO VALIDATE** through benchmark and Product Owner approval.
 
@@ -248,7 +248,7 @@ The system must verify **what was recited**, not merely that sound was detected.
 |---|---|---|
 | AB-01 | User can select app targets | Selection survives restart and uses platform-supported identifiers/tokens |
 | AB-02 | Selected targets are restricted until a task qualifies | Launch attempts from supported entry points show the blocker / task route where the OS permits |
-| AB-03 | Only a qualified finished task requests unlock | CONTENT_MISMATCH and UNCERTAIN never qualify; INCORRECT requires an explicit Finish action plus verified passage match and minimum coverage; Retry never unlocks |
+| AB-03 | Only a task accepted by the approved task-to-unlock policy requests unlock | Decision table for CORRECT/INCORRECT/CONTENT_MISMATCH/UNCERTAIN is explicitly approved and tested; mismatched or unverifiable content cannot qualify |
 | AB-04 | Unlock deadline is visible | Persisted expiry timestamp/countdown is shown; no foreground-use counter is used |
 | AB-05 | Fixed deadline runs continuously | Countdown runs from successful platform unlock, even when target apps are unused or never opened |
 | AB-06 | Expiry re-locks targets | Restriction is reapplied automatically; measure latency while target remains foreground where supported |
@@ -278,13 +278,13 @@ A fully offline device has no continuously trusted external time source across r
 
 LOCKED -> TASK_IN_PROGRESS -> EVALUATED -> (CORRECT | INCORRECT | CONTENT_MISMATCH | UNCERTAIN) -> (RETRY | FINISH) -> TASK_QUALIFIED or NOT_QUALIFIED.
 
-Only FINISH + a passing assigned-passage identity/minimum-coverage gate may produce TASK_QUALIFIED, which can proceed to UNLOCK_REQUESTED -> TEMPORARY_ACCESS_ACTIVE -> UNLOCK_WINDOW_EXPIRED -> LOCKED. CONTENT_MISMATCH, UNCERTAIN, RETRY, or a failed identity/coverage gate cannot unlock.
+Only a task accepted by the approved task-to-unlock policy may produce TASK_QUALIFIED and proceed to UNLOCK_REQUESTED -> TEMPORARY_ACCESS_ACTIVE -> UNLOCK_WINDOW_EXPIRED -> LOCKED. The policy must reject CONTENT_MISMATCH and UNCERTAIN; treatment of imperfect matched recitations and explicit Finish action remains pending.
 
 Any enforcement state may enter ENFORCEMENT_DEGRADED if a required permission is revoked, the service stops, or platform enforcement fails. The UI must never display confirmed LOCKED when the OS is no longer enforcing the restriction.
 
 ### Platform capabilities and constraints
 
-**Android personal device — first release**
+**Android personal device — candidate for first release (not yet selected)**
 
 - The release is for ordinary adult-owned personal devices; device-owner/profile-owner, MDM, or enterprise provisioning is not required.
 - UsageStatsManager can expose usage events/statistics but does not itself suspend another app.
@@ -295,7 +295,7 @@ Any enforcement state may enter ENFORCEMENT_DEGRADED if a required permission is
 
 Official references: [UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager), [Google Play AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491), [current Google Play policy](https://support.google.com/googleplay/android-developer/answer/18977446).
 
-**iOS — later platform**
+**iOS personal device — candidate platform (release order not yet selected)**
 
 - Prepare a platform-specific adapter boundary; do not couple shared task/qualification logic to Android APIs.
 - When iOS work begins, evaluate FamilyControls authorization, FamilyActivityPicker, ManagedSettings shields, and a DeviceActivity deadline path.
@@ -304,11 +304,11 @@ Official references: [UsageStatsManager](https://developer.android.com/reference
 
 ### Enforcement reliability tests
 
-Test on supported Android OS/device classes:
+Test on the selected platform's supported OS/device matrix. If Android is selected, include:
 - opening a selected target from its launcher icon while LOCKED;
 - tapping a selected target's notification while LOCKED;
 - blocker visibility, route into Quran First task activity, target-app flicker, and launch-to-block latency;
-- correct task qualification vs incorrect, mismatched, uncertain, and abandoned sessions;
+- task-to-unlock policy outcomes for CORRECT, INCORRECT, CONTENT_MISMATCH, and UNCERTAIN;
 - unlock only after successful platform confirmation;
 - the 30-minute deadline continues even when no target app is opened;
 - expiry re-lock while target remains foreground where OS allows;
