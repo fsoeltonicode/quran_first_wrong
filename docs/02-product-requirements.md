@@ -55,7 +55,7 @@ The initial product is for adults practicing self-discipline on their own person
 | F-016 | Additional riwayat | **PENDING / deferred** | Later |
 | F-017 | Cloud account sync | **PENDING** | Not in offline AI scope |
 | F-018 | Teacher/guardian dashboards | **PENDING** | Later discovery |
-| F-019 | Select personal-device apps to restrict (website blocking deferred) | **CONFIRMED product intent / platform implementation pending** | MVP |
+| F-019 | Select distracting apps to restrict; website/domain scope remains pending | **CONFIRMED app-blocking intent / detailed target scope pending** | MVP |
 | F-020 | Keep selected apps restricted until a Quran task is qualified | **CONFIRMED product intent / platform implementation pending** | MVP |
 | F-021 | Grant a fixed 30-minute unlock window after verified task completion and successful platform unlock | **CONFIRMED** | MVP |
 | F-022 | Run the 30-minute countdown continuously and automatically re-lock selected targets at expiry | **CONFIRMED product intent / platform implementation pending** | MVP |
