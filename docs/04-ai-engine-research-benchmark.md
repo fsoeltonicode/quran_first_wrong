@@ -189,13 +189,13 @@ All are **PROPOSED** and require precise operational definitions and approval. A
 Do not simply majority-vote engines. Their errors may be correlated. A combined system is permitted only after incremental benefit is demonstrated on a held-out set and the decision logic preserves UNCERTAIN.
 
 
-## 9. Boundary: AI evaluation reliability vs application integrity
+## 9. Boundary: AI evaluation vs distraction-app enforcement
 
-Do not use the phrase “Reliability Lock” as an AI confidence gate in this document. The Product Owner clarified that the lock system concerns application protection, app integrity, and app-level license/access enforcement.
+Quran First's app-blocking system is a separate focus-control subsystem. It locks selected distracting apps until a Quran task is completed, grants a time-limited usage allowance, and re-locks when that allowance is consumed. It is not part of the Quran AI model and must not be inferred from AI confidence.
 
-AI evaluation reliability remains a separate concern and is measured through the metrics already defined in this document: precision, recall, false positives, localization, calibration, uncertain rate, and per-condition performance. A poor AI result should produce the approved evaluation outcome (including UNCERTAIN where appropriate); it must not automatically be interpreted as app tampering or license violation.
+AI evaluation continues to use the metrics in this document: precision, recall, false positives, localization, calibration, uncertain rate, and per-condition performance. An UNCERTAIN result must not automatically grant or revoke app access; the PRD must define which task-completion outcomes generate an unlock grant.
 
-Application integrity, anti-tampering, platform attestation, and entitlement verification are specified in [03 — Technical Architecture](03-technical-architecture.md) §12 and [05 — Quran Reference, Data & Security](05-quran-reference-data-security.md) §§10–11. They are not AI benchmark metrics.
+App-blocking platform feasibility and enforcement reliability are specified in [02 — Product Requirements](02-product-requirements.md) §12 and [03 — Technical Architecture](03-technical-architecture.md) §12. Do not mix app-blocking reliability metrics with Quran speech-recognition metrics.
 
 ## 10. Engine selection gate
 
