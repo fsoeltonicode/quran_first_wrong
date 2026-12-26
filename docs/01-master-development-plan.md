@@ -179,7 +179,7 @@ For a material decision change, record: context, options, decision, status, cons
 
 ## 11. Distraction App Blocking, Task-Based Unlock, and Enforcement Reliability
 
-The Product Owner clarified the intended lock system: Quran First restricts selected distracting apps (for example, Instagram) until the learner completes a Quran task. Completion grants temporary access for a defined allowance (example: 30 minutes). When the allowance is exhausted, the selected apps must be locked again automatically, including when the target app remains in the foreground.
+The Product Owner clarified the intended lock system: Quran First restricts selected distracting apps (for example, Instagram) until the learner completes a Quran task. Completion grants temporary access for **30 minutes measured from the moment the platform successfully applies the unlock**. The 30-minute timer runs continuously even if the selected app is never opened or is left unused. At the deadline, selected apps must be locked again automatically, including when a target app remains in the foreground where the OS supports it.
 
 This is an app-blocking/focus-control feature, not app-binary anti-tamper, paid-license activation, a Quran content lock, or an AI-confidence lock.
 
@@ -193,19 +193,24 @@ This is an app-blocking/focus-control feature, not app-binary anti-tamper, paid-
 6. When remaining quota reaches zero, the platform restriction is reapplied.
 7. The next task cycle begins with the selected targets locked again.
 
-### Quota semantics requiring a product decision
+### Confirmed unlock-window semantics
 
-“30 minutes” can mean:
-- **Foreground active-use quota (recommended):** count only while a selected app is actually frontmost/active; pause when the user leaves the target app or locks the screen; re-lock after 30 cumulative minutes of active use.
-- **Elapsed-time window:** expire 30 minutes after task completion regardless of whether the user opens the target app.
+- Duration: **30 minutes**.
+- Start: the moment the selected targets are successfully unblocked by the platform, not merely when the Quran task is marked complete or a button is tapped.
+- Clock: fixed elapsed-time window. The countdown runs continuously, whether or not Instagram or another selected app is opened.
+- Pause: not supported. Leaving the target app, locking the screen, or not using the phone does not pause or extend the window.
+- Expiry: `expires_at = unlock_applied_at + 30 minutes`.
+- At expiry: reapply the platform restriction to the selected target set.
+- A failed unlock must not consume the 30-minute allowance.
+- All apps in one selected target set receive the same unlock deadline for that grant. Whether multiple policy groups can have independent windows is **PENDING**.
 
-Recommended default: foreground active-use quota. Status: PROPOSED, pending Product Owner confirmation. Also pending: whether multiple selected apps share one pooled quota or receive separate quotas, whether websites are included, whether unused time carries over, and whether emergency override exists.
+The Product Owner has confirmed the 30-minute elapsed-time definition. Timer persistence across process death/reboot and defense against user wall-clock manipulation remain technical reliability requirements to prove, not assumptions.
 
 ### Enforcement reliability
 
 The required quality is **App-Blocking Enforcement Reliability**: whether the OS restriction is applied before task completion, removed after valid task completion, and restored when quota is consumed. A visible overlay or lock icon is not proof that the target app is actually restricted.
 
-The app must persist the desired state, verify platform permission/authorization health, recover after process death/reboot, and report ENFORCEMENT_DEGRADED when it cannot enforce a policy. Do not claim a hard lock on a platform/device configuration until it is demonstrated by tests.
+The app must persist the unlock start/deadline, verify platform permission/authorization health, recover the deadline after process death/reboot, and report ENFORCEMENT_DEGRADED when it cannot enforce a policy. Do not claim a hard lock on a platform/device configuration until it is demonstrated by tests.
 
 ### Platform capability and limitations
 
@@ -235,8 +240,8 @@ On iOS, FamilyControls provides individual authorization, FamilyActivityPicker s
 
 1. Which platforms are in the first release: Android, iOS, or both? What minimum OS versions and device tiers are supported?
 2. What is the exact target scope: individual apps such as Instagram, app categories, websites such as instagram.com, or all of these?
-3. Does the example 30-minute allowance count actual foreground usage (recommended) or expire 30 minutes after unlock regardless of use?
-4. If several apps are selected, do they share one combined allowance or does each app receive its own 30-minute quota?
+3. Confirmed: the unlock period is 30 elapsed minutes from successful platform unlock; decide how deadline integrity is preserved across device reboot and manual clock changes.
+4. Confirm whether one selected target set shares one common expiry deadline (recommended) and whether separate target groups may have independent windows.
 5. What event counts as a completed Quran task and is a fully CORRECT result required, or are other completion policies permitted?
 6. Can unused quota carry over? Is there a daily cap, a maximum number of unlock cycles, or an emergency/manual override?
 7. What should happen when the user revokes Usage Access/Accessibility permission on Android or FamilyControls authorization on iOS?
