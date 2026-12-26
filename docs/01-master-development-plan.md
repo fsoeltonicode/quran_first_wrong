@@ -140,7 +140,7 @@ This is a logical architecture, not a framework-specific implementation design. 
 | 3 — Recognition POC | Capture audio locally and compare target passage with recognized output | End-to-end POC with traceable outputs |
 | 4 — Benchmark | Run identical labeled corpus through candidates | Benchmark report with per-class metrics and failure analysis |
 | 5 — Product integration | Integrate selected engine and evaluation policy into the application codebase established in Phase 0 | Product acceptance tests pass |
-| 6 — Local progress/reward | Implement local history and idempotent reward rules | No duplicate reward; uncertain does not penalize |
+| 6 — Local progress, task unlock, 30-minute re-lock, and reward | Implement local history, fixed unlock windows, automatic re-lock, and idempotent reward rules | Unlock expires after 30 elapsed minutes; no duplicate reward; uncertain does not penalize |
 | 7 — Device/performance validation | Test device tiers, long sessions, memory, battery, offline behavior | Device matrix and performance limits approved |
 | 8 — Release readiness | Security, privacy, reference integrity, QA, accessibility, legal, and operational checks | Explicit release approval |
 
