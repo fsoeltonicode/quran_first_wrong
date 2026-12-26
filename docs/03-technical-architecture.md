@@ -108,9 +108,10 @@ The adapter must not translate an unsupported output into a confident Quran word
 5. Run engine inference locally.
 6. Align recognized output to expected word order.
 7. Compute error candidates and supporting evidence.
-8. Apply calibrated policy thresholds.
-9. Emit CORRECT, INCORRECT, or UNCERTAIN.
-10. Persist result and policy/model/reference version.
+8. Verify assigned-passage identity and apply calibrated content/sequence thresholds.
+9. Emit CORRECT, INCORRECT, CONTENT_MISMATCH, or UNCERTAIN with supporting evidence.
+10. Derive task qualification separately from the evaluation outcome and versioned completion policy.
+11. Persist result, score/evidence, qualification decision, and policy/model/reference version.
 
 ### Output schema (illustrative)
 
@@ -136,6 +137,10 @@ The adapter must not translate an unsupported output into a confident Quran word
   },
   "decision_policy_version": "policy-version",
   "result": "uncertain",
+  "score": null,
+  "target_match": null,
+  "task_qualified": false,
+  "unlock_eligible": false,
   "errors": [],
   "audio_uploaded": false,
   "reward_eligible": false
@@ -184,7 +189,7 @@ Because there is no existing application source code, select the stack before im
 - offline installation/update requirements;
 - automated testing, debugging, maintainability, and team capability.
 
-After the Product Owner approves the platform/framework:
+After the Product Owner approves the app framework/runtime and bootstrap approach:
 1. Create the application source structure and build configuration.
 2. Establish linting, formatting, unit/integration test harness, and CI baseline.
 3. Create the minimal app shell and navigation entry point.
@@ -384,7 +389,7 @@ See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.m
 
 ## 14. Open technical decisions
 
-- Application framework, target platform(s), and codebase bootstrap: **PENDING**.
+- Platform order: Android personal devices first, with a later iOS implementation prepared through platform-neutral interfaces (**CONFIRMED**). App framework/runtime and codebase bootstrap: **PENDING**.
 - Local DB technology and schema migration tool: **PENDING**.
 - Audio sample rate/encoding/channel format: **TO VALIDATE per engine**.
 - Native bridge and threading model: **PENDING**.
