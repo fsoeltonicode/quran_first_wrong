@@ -25,7 +25,8 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 **Tasks**
 - Confirm the first MVP scope and priority workflows in [02 — PRD](02-product-requirements.md).
-- Define Lock, Unlock, and Reliability Lock semantics and record the approved state/transition policy before implementing any dependent progression or reward workflow.
+- Define the application threat model, app integrity/anti-tamper requirements, license/activation model, store billing constraints, and offline grace policy.
+- Decide whether first activation and periodic attestation may require internet; audio and AI inference remain local.
 - Select target platforms and minimum supported OS/device tiers.
 - Compare and select the application framework/runtime using offline AI integration, audio streaming, native SDK interoperability, local storage, testability, maintainability, and team capability.
 - Decide whether any backend is needed for non-audio/non-inference functions; do not introduce cloud inference or audio upload.
@@ -36,7 +37,8 @@ Turn the product requirements and architecture into sequenced engineering work w
 **Deliverables**
 - Approved platform/framework decision (ADR-006).
 - MVP scope and target-device matrix.
-- Approved Lock/Unlock/Reliability Lock requirements, or explicit decision to defer each item from MVP.
+- Approved application protection threat model and enforcement policy.
+- Platform-specific security and store-compliant entitlement design, or explicit decision to defer paid activation.
 - Initial system boundary and deployment/asset strategy.
 - Greenfield application scaffold and reproducible build.
 - CI, lint/format, and test baseline.
@@ -149,12 +151,14 @@ Turn the product requirements and architecture into sequenced engineering work w
 - PRD acceptance criteria pass on supported devices.
 - Offline tests remain green after integration.
 
-### Phase 6 — Progress, Lock/Unlock, Reliability Lock, and reward
+### Phase 6 — Progress, entitlement, app access control, and reward
 
 **Tasks**
 - Implement local history and progress states.
-- Implement Lock State Manager and/or Reliability Gate only after PRD semantics and architecture contract are approved.
-- Add transition, unlock authorization, false-lock recovery, persistence, offline, and audit-trail tests.
+- Implement the app integrity adapter and app-level access/entitlement guard according to the approved platform design.
+- Implement signed local entitlement cache and offline grace only if approved.
+- Add tamper, invalid entitlement, service outage, unsupported attestation, reinstall/restore, persistence, and recovery tests.
+- Keep all app protection UI inside Quran First; do not use cross-app overlay permissions.
 - Define reward policy with Product Owner approval.
 - Enforce unique session/reward event.
 - Ensure UNCERTAIN cannot penalize.
@@ -166,13 +170,14 @@ Turn the product requirements and architecture into sequenced engineering work w
 - Idempotency and recovery test report.
 
 **Exit gate**
-- Lock transitions are valid, persistent, and idempotent under the approved rules.
-- Reliability Lock behavior is validated against its own approved test protocol.
+- App integrity and entitlement handling pass platform-specific tests.
+- Temporary outage/unsupported attestation does not cause unjustified permanent lockout.
+- Protected actions are enforced below the UI layer; user data remains recoverable.
 - No duplicate rewards.
 - No penalties on uncertain or unusable audio.
 - Rewards only follow approved CORRECT outcomes.
 
-### Phase 7 — Device, privacy, and performance hardening
+### Phase 7 — Device, app security, privacy, and performance hardening
 
 **Tasks**
 - Test low/mid/high device tiers after target matrix approval.
@@ -223,7 +228,7 @@ flowchart TD
   P3 --> P4[Phase 4: Benchmark]
   P4 --> P5[Phase 5: Product integration]
   P2 --> P5
-  P5 --> P6[Phase 6: Progress/reward]
+  P5 --> P6[Phase 6: Progress/access control/reward]
   P5 --> P7[Phase 7: Hardening]
   P6 --> P8[Phase 8: Release]
   P7 --> P8
@@ -267,8 +272,8 @@ See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 - Correct outcomes require full target coverage.
 - Incorrect outcomes identify only sufficiently supported errors.
 - Repeated session finalization does not duplicate rewards.
-- Lock triggers, valid/invalid transitions, unlock conditions, overrides, and recovery are tested.
-- UNCERTAIN outcomes do not create unintended locks or penalties.
+- App integrity, tampered build, licensing, purchase restoration, offline grace, and recovery scenarios are tested.
+- No AI/audio payload is transmitted during integrity validation.
 - Reliability Lock false-positive/false-negative behavior is measured against an approved definition.
 - Crash or app termination during reward persistence is recoverable.
 - Local history remains accessible offline.
@@ -313,6 +318,9 @@ A feature is done only when:
 - [ ] UNCERTAIN behavior tested.
 - [ ] Offline/network capture passed.
 - [ ] No audio in telemetry/crash reports.
+- [ ] App signing, platform integrity, and app-level access enforcement tested.
+- [ ] License/entitlement and offline grace policy approved and tested, if applicable.
+- [ ] Store billing path complies with the approved business model.
 - [ ] Reward idempotency passed.
 - [ ] Long-session and thermal tests passed.
 - [ ] Upgrade/migration/rollback tested.
