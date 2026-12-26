@@ -190,7 +190,7 @@ Exact point values, streak rules, retry limits, achievements, and anti-abuse pol
 
 ## 12. Distraction App Blocking, Task-Based Unlock, and Usage Quota
 
-This is the intended application lock system: selected distracting apps (for example Instagram) are restricted until the learner completes a Quran task. A verified task completion grants a finite usage allowance (example: 30 minutes). When the allowance is consumed, the system must reapply the restriction, including when the target app is still foreground.
+This is the intended application lock system: selected distracting apps (for example Instagram) are restricted until the learner completes a Quran task. A verified task completion grants a fixed 30-minute elapsed-time window after the platform successfully unblocks the selected targets. The deadline expires whether or not the user opens any target app.
 
 ### Core user journey
 
@@ -213,7 +213,7 @@ This is the intended application lock system: selected distracting apps (for exa
 | AB-02 | Selected targets are blocked before task completion | Launch attempts from supported entry points are restricted |
 | AB-03 | Task completion grants temporary access | Only a valid completed-task event generates an unlock grant |
 | AB-04 | Unlock allowance is finite and visible | Remaining allowance is persisted and shown to the learner |
-| AB-05 | Target app use consumes allowance | Usage is counted for selected targets, not time spent in Quran First |
+| AB-05 | Fixed unlock deadline consumes allowance | Countdown runs continuously from successful unlock, even when selected apps are unused or never opened |
 | AB-06 | Quota exhaustion re-locks targets | Restriction returns automatically while target app remains foreground where platform supports it |
 | AB-07 | Blocker survives app lifecycle changes | State recovers after process death, reboot, and screen off/on |
 | AB-08 | Permission/authorization loss is visible | App reports ENFORCEMENT_DEGRADED and never falsely claims target is locked |
@@ -259,7 +259,7 @@ The app must not display LOCKED as a confirmed state when the OS is no longer en
 - Obtain Apple's Family Controls distribution entitlement for the app and relevant Screen Time extensions before App Store release.
 - Individual authorization is user-controlled and can be revoked; it is a native system restriction, not an unbreakable lock.
 
-Official references: [AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings ShieldSettings](https://developer.apple.com/documentation/managedsettings/shieldsettings), [DeviceActivity threshold](https://developer.apple.com/documentation/deviceactivity/deviceactivityevent/threshold), [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
+Official references: [AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [FamilyActivityPicker](https://developer.apple.com/documentation/familycontrols/familyactivitypicker), [ManagedSettings ShieldSettings](https://developer.apple.com/documentation/managedsettings/shieldsettings), [DeviceActivitySchedule](https://developer.apple.com/documentation/deviceactivity/deviceactivityschedule), [DeviceActivityCenter](https://developer.apple.com/documentation/deviceactivity/deviceactivitycenter), [Family Controls distribution entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement).
 
 **Android — personal consumer device**
 - UsageStatsManager provides usage events/statistics but does not itself suspend another app.
