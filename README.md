@@ -12,6 +12,7 @@ The authoritative project plan is [01 — Master Development Plan](docs/01-maste
 4. [AI Engine Research & Benchmark Specification](docs/04-ai-engine-research-benchmark.md) — candidates, evidence ledger, benchmark protocol, metrics, and selection gate.
 5. [Quran Reference, Data & Security Specification](docs/05-quran-reference-data-security.md) — canonical Quran reference, text/word alignment, data governance, privacy, and offline compliance.
 6. [Development, Testing & Release Roadmap](docs/06-development-testing-release-roadmap.md) — work breakdown, dependencies, exit criteria, QA, and release readiness.
+7. [P0 Platform and Blocker Feasibility](docs/07-p0-platform-feasibility.md) — Android/iOS personal-device comparison, source-backed constraints, POC plan, and P0 exit gate.
 
 ## How to use this repository
 
@@ -33,7 +34,7 @@ The authoritative project plan is [01 — Master Development Plan](docs/01-maste
 - Application source code: **not created yet (CONFIRMED)**; Quran First starts as a greenfield application.
 - Initial audience: **adults practicing self-discipline on their own phones (CONFIRMED)**.
 - First-release platform: **PENDING comparison and Product Owner decision**. Android and iOS personal-device feasibility must be compared before selecting the implementation order. The app framework and backend requirements remain **PENDING**.
-- Android app blocking: **best-effort on ordinary personal devices (CONFIRMED)**; no device-owner/MDM provisioning is required or planned for the initial release. Users may bypass protection by revoking permissions or stopping the blocker.
+- Personal-device app blocking: **best-effort without device-owner/MDM provisioning (CONFIRMED)**. Platform-specific permissions may be revoked and enforcement may be bypassed or degraded.
 - Distraction App Blocking: selected apps stay restricted until a Quran task qualifies; a successful platform unlock starts a **fixed 30-minute elapsed-time window** (not active-use time), then targets are automatically restricted again (**product decision confirmed; platform implementation pending**).
 - Launcher-icon and notification entry behavior, including showing a blocker and routing to the Quran First task activity, is a **proposed platform-specific UX to validate in the blocker POC**, not a confirmed cross-platform capability.
 
