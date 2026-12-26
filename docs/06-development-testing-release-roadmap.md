@@ -25,6 +25,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 
 **Tasks**
 - Confirm the first MVP scope and priority workflows in [02 — PRD](02-product-requirements.md).
+- Define Lock, Unlock, and Reliability Lock semantics and record the approved state/transition policy before implementing any dependent progression or reward workflow.
 - Select target platforms and minimum supported OS/device tiers.
 - Compare and select the application framework/runtime using offline AI integration, audio streaming, native SDK interoperability, local storage, testability, maintainability, and team capability.
 - Decide whether any backend is needed for non-audio/non-inference functions; do not introduce cloud inference or audio upload.
@@ -35,6 +36,7 @@ Turn the product requirements and architecture into sequenced engineering work w
 **Deliverables**
 - Approved platform/framework decision (ADR-006).
 - MVP scope and target-device matrix.
+- Approved Lock/Unlock/Reliability Lock requirements, or explicit decision to defer each item from MVP.
 - Initial system boundary and deployment/asset strategy.
 - Greenfield application scaffold and reproducible build.
 - CI, lint/format, and test baseline.
@@ -147,21 +149,25 @@ Turn the product requirements and architecture into sequenced engineering work w
 - PRD acceptance criteria pass on supported devices.
 - Offline tests remain green after integration.
 
-### Phase 6 — Progress and reward
+### Phase 6 — Progress, Lock/Unlock, Reliability Lock, and reward
 
 **Tasks**
 - Implement local history and progress states.
+- Implement Lock State Manager and/or Reliability Gate only after PRD semantics and architecture contract are approved.
+- Add transition, unlock authorization, false-lock recovery, persistence, offline, and audit-trail tests.
 - Define reward policy with Product Owner approval.
 - Enforce unique session/reward event.
 - Ensure UNCERTAIN cannot penalize.
 - Test retries, app restarts, duplicate events, clock changes, and storage failures.
 
 **Deliverables**
-- Local progress views.
+- Local progress views and approved lock-state UI/behavior.
 - Reward ledger and policy version.
 - Idempotency and recovery test report.
 
 **Exit gate**
+- Lock transitions are valid, persistent, and idempotent under the approved rules.
+- Reliability Lock behavior is validated against its own approved test protocol.
 - No duplicate rewards.
 - No penalties on uncertain or unusable audio.
 - Rewards only follow approved CORRECT outcomes.
@@ -253,7 +259,7 @@ See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.m
 
 See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 
-## 7. Product and reward test suite
+## 7. Product, lock/unlock, and reward test suite
 
 - Passage selection matches the reference.
 - Result UI maps to correct ayah/word.
@@ -261,6 +267,9 @@ See [04 — AI Engine Research & Benchmark](04-ai-engine-research-benchmark.md).
 - Correct outcomes require full target coverage.
 - Incorrect outcomes identify only sufficiently supported errors.
 - Repeated session finalization does not duplicate rewards.
+- Lock triggers, valid/invalid transitions, unlock conditions, overrides, and recovery are tested.
+- UNCERTAIN outcomes do not create unintended locks or penalties.
+- Reliability Lock false-positive/false-negative behavior is measured against an approved definition.
 - Crash or app termination during reward persistence is recoverable.
 - Local history remains accessible offline.
 
