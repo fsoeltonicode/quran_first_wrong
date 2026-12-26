@@ -1,13 +1,13 @@
 # 03 — Technical Architecture & Database Design
 
 - Document ID: QF-TAD-001
-- Status: **REFERENCE ARCHITECTURE — implementation details pending source audit**
+- Status: **GREENFIELD REFERENCE ARCHITECTURE — technology selection pending**
 - Version: 0.1.0
 - Authority: Subordinate to [01 — Master Development Plan](01-master-development-plan.md)
 
 ## 1. Purpose
 
-Define a framework-neutral architecture for offline recitation assessment. The application repository is empty at this baseline, so no Flutter, native Android, iOS, web, backend, or database stack is assumed.
+Define a framework-neutral architecture for offline recitation assessment. Quran First has no application source code yet; this is a greenfield build. The repository currently contains the SSOT documentation only. No Flutter, native Android, iOS, web, backend, or database stack is assumed.
 
 ## 2. Architecture constraints
 
@@ -16,7 +16,7 @@ Define a framework-neutral architecture for offline recitation assessment. The a
 - Hafs 'an 'Asim is the initial reference scope (**CONFIRMED**).
 - Word and sequence correctness takes priority (**CONFIRMED**).
 - Model size may be large where device requirements and accuracy justify it (**CONFIRMED**).
-- Actual app framework and current architecture are **PENDING** inspection.
+- Application framework, target platforms, and implementation architecture are **PENDING** selection.
 
 ## 3. Logical component map
 
@@ -163,18 +163,26 @@ This is a conceptual schema, not a migration-ready database design.
 
 Database engine (SQLite, Room, SQLDelight, Drift, or other) is **PENDING** until stack audit.
 
-## 8. Platform and integration strategy
+## 8. Greenfield technology selection and bootstrap
 
-No app framework is assumed. Once the actual app source is supplied, inspect:
-- package manifests and build system;
-- language/framework and version;
-- current navigation/state management;
-- platform targets;
-- existing audio subsystem;
-- current persistence and backend usage;
-- CI, test structure, and release pipeline.
+Because there is no existing application source code, select the stack before implementation rather than assuming a framework. Evaluate candidate stacks against:
+- availability and maturity of on-device AI runtimes/SDKs;
+- reliable microphone capture and low-latency streaming integration;
+- supported native bridges for candidate Quran engines;
+- target platforms and OS/device coverage;
+- local database and asset management;
+- offline installation/update requirements;
+- automated testing, debugging, maintainability, and team capability.
 
-Then select the least disruptive integration strategy. If a cross-platform framework is present, keep microphone capture and latency-sensitive inference in supported native code when necessary, with a stable typed bridge. Do not prescribe a Flutter/Dart or Kotlin structure before confirming the project stack.
+After the Product Owner approves the platform/framework:
+1. Create the application source structure and build configuration.
+2. Establish linting, formatting, unit/integration test harness, and CI baseline.
+3. Create the minimal app shell and navigation entry point.
+4. Add the selected local persistence and asset-management foundation.
+5. Add a typed AI-engine adapter boundary without binding product logic to one vendor.
+6. Add a demonstrable offline test proving the shell and local assets do not depend on a network service.
+
+Do not prescribe Flutter/Dart, Kotlin, Swift, or another stack until platform and framework selection is approved.
 
 ## 9. Offline delivery model
 
@@ -229,7 +237,7 @@ See [05 — Quran Reference, Data & Security](05-quran-reference-data-security.m
 
 ## 13. Open technical decisions
 
-- Actual app stack and repository: **PENDING**.
+- Application framework, target platform(s), and codebase bootstrap: **PENDING**.
 - Local DB technology and schema migration tool: **PENDING**.
 - Audio sample rate/encoding/channel format: **TO VALIDATE per engine**.
 - Native bridge and threading model: **PENDING**.
